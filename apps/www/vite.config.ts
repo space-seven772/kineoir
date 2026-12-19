@@ -1,10 +1,11 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { cloudflare } from "@cloudflare/vite-plugin";
 
 // https://vite.dev/config/
 export default defineConfig({
-  devtools: {
-    apply: "serve",
+  plugins: [react(), cloudflare({ viteEnvironment: { name: "worker" } })],
+  environments: {
+    worker: { build: { sourcemap: true } },
   },
-  plugins: [react()],
 });
