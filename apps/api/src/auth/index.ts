@@ -1,0 +1,20 @@
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { env } from "cloudflare:workers";
+import { db } from "../db";
+import * as schema from "../db/schema";
+
+export const parseOrigins = (value: string | undefined) =>
+  (value ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+export const auth = betterAuth({
+  basePath: "/api/auth",
+  baseURL: env.BETTER_AUTH_URL,
+  secret: env.BETTER_AUTH_SECRET,
+  trustedOrigins: parseOrigins(env.CORS_ORIGINS),
+  database: drizzleAdapter(db, { provider: "sqlite", schema }),
+  emailAndPassword: { enabled: true },
+});

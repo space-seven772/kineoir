@@ -5,6 +5,7 @@ export default defineConfig({
   ignorePatterns: [
     "**/dist/**",
     ".agents/**",
+    "**/worker-configuration.d.ts",
     "bun.lock",
     "skills-lock.json",
   ],

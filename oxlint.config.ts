@@ -13,10 +13,7 @@ export default defineConfig({
   env: {
     builtin: true,
   },
-  ignorePatterns: [
-    "**/dist/**",
-    ".agents/**",
-  ],
+  ignorePatterns: ["**/dist/**", ".agents/**", "**/worker-configuration.d.ts"],
   options: {
     typeAware: true,
   },

@@ -1,0 +1,38 @@
+# @kineoir/api
+
+ElysiaJS + Better Auth + Drizzle (D1) on Cloudflare Workers, following
+[Elysia's Cloudflare Worker guide](https://elysiajs.com/integrations/cloudflare-worker).
+
+## Setup
+
+```sh
+cp .dev.vars.example .dev.vars   # set BETTER_AUTH_SECRET
+bun run db:migrate:local
+bun run dev                      # http://localhost:8787
+```
+
+## Scripts
+
+| Script                                   | Description                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `dev` / `deploy`                         | `wrangler dev` / `wrangler deploy`                                    |
+| `cf-typegen`                             | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
+| `db:generate`                            | Generate a migration from `src/db/schema` into `migrations/`          |
+| `db:migrate:local` / `db:migrate:remote` | Apply D1 migrations                                                   |
+
+## Layout
+
+```
+src/
+  index.ts      Worker entry (`app.compile()`)
+  app.ts        Elysia app: CORS, OpenAPI, auth, modules
+  auth/         Better Auth instance + Elysia plugin (`auth: true` macro)
+  db/           Drizzle client and schema
+  modules/      Feature modules (one Elysia plugin each)
+```
+
+Bindings are read with `import { env } from "cloudflare:workers"`.
+
+Endpoints: `/health`, `/api/auth/*` (Better Auth), `/api/me` (requires session), `/openapi`.
+
+Before deploying, create the database with `wrangler d1 create kineoir`, put its id in `wrangler.jsonc`, and set the secret with `wrangler secret put BETTER_AUTH_SECRET`.
