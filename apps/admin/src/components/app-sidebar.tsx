@@ -9,13 +9,24 @@ import {
   SidebarRail,
 } from "@kineoir/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboardIcon, ShieldIcon } from "lucide-react";
+import { DatabaseIcon, LayoutDashboardIcon, ShieldIcon } from "lucide-react";
 import { NavMain, type NavItem } from "@/components/nav-main";
 import { NavUser, type NavUserProps } from "@/components/nav-user";
+import { contentTypeMeta } from "@/lib/content";
 
 // Items with `items` render as collapsible groups.
 const navMain: NavItem[] = [
   { title: "仪表盘", to: "/", icon: <LayoutDashboardIcon /> },
+];
+
+const navContent: NavItem[] = Object.values(contentTypeMeta).map((meta) => ({
+  title: meta.label,
+  to: meta.path,
+  icon: <meta.icon />,
+}));
+
+const navResources: NavItem[] = [
+  { title: "资源存储", to: "/storage", icon: <DatabaseIcon /> },
 ];
 
 export function AppSidebar({
@@ -41,6 +52,8 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain label="导航" items={navMain} />
+        <NavMain label="内容管理" items={navContent} />
+        <NavMain label="资源" items={navResources} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

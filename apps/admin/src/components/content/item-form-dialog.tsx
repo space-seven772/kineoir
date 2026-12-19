@@ -1,0 +1,148 @@
+import { Button } from "@kineoir/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@kineoir/ui/components/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@kineoir/ui/components/field";
+import { Input } from "@kineoir/ui/components/input";
+import { Spinner } from "@kineoir/ui/components/spinner";
+import { useState, type FormEvent } from "react";
+import { R2KeyInput } from "@/components/storage/r2-key-input";
+import { contentTypeMeta, type ContentType } from "@/lib/content";
+
+export type ItemFormValues = { title: string; sourceKey: string };
+
+const sourceHints: Record<ContentType, string> = {
+  video: "视频文件，例如 videos/xxx/01.mp4",
+  drama: "视频文件，例如 dramas/xxx/01.mp4",
+  novel: "文本文件（txt/md/html），例如 novels/xxx/001.txt",
+  comic: "存放本话图片的文件夹，例如 comics/xxx/001/",
+};
+
+// Filename (or folder name) without extension, used as a default title.
+const titleFromKey = (key: string) => {
+  const name = key.replace(/\/+$/, "").split("/").pop() ?? "";
+  return key.endsWith("/") ? name : name.replace(/\.[^.]+$/, "");
+};
+
+export function ItemFormDialog({
+  type,
+  open,
+  onOpenChange,
+  initial,
+  nextIndex,
+  onSubmit,
+}: {
+  type: ContentType;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initial?: ItemFormValues;
+  nextIndex: number;
+  onSubmit: (values: ItemFormValues) => Promise<void>;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        {open && (
+          <ItemForm
+            type={type}
+            initial={initial}
+            nextIndex={nextIndex}
+            onSubmit={async (values) => {
+              await onSubmit(values);
+              onOpenChange(false);
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ItemForm({
+  type,
+  initial,
+  nextIndex,
+  onSubmit,
+}: {
+  type: ContentType;
+  initial?: ItemFormValues;
+  nextIndex: number;
+  onSubmit: (values: ItemFormValues) => Promise<void>;
+}) {
+  const meta = contentTypeMeta[type];
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [sourceKey, setSourceKey] = useState(initial?.sourceKey ?? "");
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    try {
+      await onSubmit({
+        title:
+          title.trim() ||
+          titleFromKey(sourceKey.trim()) ||
+          `第 ${nextIndex} ${meta.unit}`,
+        sourceKey: sourceKey.trim(),
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <DialogHeader>
+        <DialogTitle>
+          {initial ? `编辑${meta.item}` : `添加${meta.item}`}
+        </DialogTitle>
+        <DialogDescription>资源从 R2 存储桶中选择</DialogDescription>
+      </DialogHeader>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="item-source">
+            {type === "comic" ? "图片文件夹" : "资源文件"}
+          </FieldLabel>
+          <R2KeyInput
+            id="item-source"
+            required
+            mode={type === "comic" ? "folder" : "file"}
+            accept={meta.sourceKind}
+            value={sourceKey}
+            onChange={setSourceKey}
+          />
+          <FieldDescription>{sourceHints[type]}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="item-title">标题</FieldLabel>
+          <Input
+            id="item-title"
+            maxLength={200}
+            placeholder={
+              titleFromKey(sourceKey) || `第 ${nextIndex} ${meta.unit}`
+            }
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+          <FieldDescription>留空则使用文件名</FieldDescription>
+        </Field>
+      </FieldGroup>
+      <DialogFooter>
+        <Button type="submit" disabled={pending || !sourceKey.trim()}>
+          {pending && <Spinner data-icon="inline-start" />}
+          {initial ? "保存" : "添加"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

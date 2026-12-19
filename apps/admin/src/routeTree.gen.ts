@@ -12,6 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppStorageRouteImport } from './routes/_app/storage'
+import { Route as AppComicsIndexRouteImport } from './routes/_app/comics/index'
+import { Route as AppComicsIdRouteImport } from './routes/_app/comics/$id'
+import { Route as AppDramasIndexRouteImport } from './routes/_app/dramas/index'
+import { Route as AppDramasIdRouteImport } from './routes/_app/dramas/$id'
+import { Route as AppNovelsIndexRouteImport } from './routes/_app/novels/index'
+import { Route as AppNovelsIdRouteImport } from './routes/_app/novels/$id'
+import { Route as AppVideosIndexRouteImport } from './routes/_app/videos/index'
+import { Route as AppVideosIdRouteImport } from './routes/_app/videos/$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -27,27 +36,134 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStorageRoute = AppStorageRouteImport.update({
+  id: '/storage',
+  path: '/storage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppComicsIndexRoute = AppComicsIndexRouteImport.update({
+  id: '/comics/',
+  path: '/comics/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppComicsIdRoute = AppComicsIdRouteImport.update({
+  id: '/comics/$id',
+  path: '/comics/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDramasIndexRoute = AppDramasIndexRouteImport.update({
+  id: '/dramas/',
+  path: '/dramas/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDramasIdRoute = AppDramasIdRouteImport.update({
+  id: '/dramas/$id',
+  path: '/dramas/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNovelsIndexRoute = AppNovelsIndexRouteImport.update({
+  id: '/novels/',
+  path: '/novels/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNovelsIdRoute = AppNovelsIdRouteImport.update({
+  id: '/novels/$id',
+  path: '/novels/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVideosIndexRoute = AppVideosIndexRouteImport.update({
+  id: '/videos/',
+  path: '/videos/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVideosIdRoute = AppVideosIdRouteImport.update({
+  id: '/videos/$id',
+  path: '/videos/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/storage': typeof AppStorageRoute
+  '/comics/$id': typeof AppComicsIdRoute
+  '/dramas/$id': typeof AppDramasIdRoute
+  '/novels/$id': typeof AppNovelsIdRoute
+  '/videos/$id': typeof AppVideosIdRoute
+  '/comics/': typeof AppComicsIndexRoute
+  '/dramas/': typeof AppDramasIndexRoute
+  '/novels/': typeof AppNovelsIndexRoute
+  '/videos/': typeof AppVideosIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/storage': typeof AppStorageRoute
   '/': typeof AppIndexRoute
+  '/comics/$id': typeof AppComicsIdRoute
+  '/dramas/$id': typeof AppDramasIdRoute
+  '/novels/$id': typeof AppNovelsIdRoute
+  '/videos/$id': typeof AppVideosIdRoute
+  '/comics': typeof AppComicsIndexRoute
+  '/dramas': typeof AppDramasIndexRoute
+  '/novels': typeof AppNovelsIndexRoute
+  '/videos': typeof AppVideosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/storage': typeof AppStorageRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/comics/$id': typeof AppComicsIdRoute
+  '/_app/dramas/$id': typeof AppDramasIdRoute
+  '/_app/novels/$id': typeof AppNovelsIdRoute
+  '/_app/videos/$id': typeof AppVideosIdRoute
+  '/_app/comics/': typeof AppComicsIndexRoute
+  '/_app/dramas/': typeof AppDramasIndexRoute
+  '/_app/novels/': typeof AppNovelsIndexRoute
+  '/_app/videos/': typeof AppVideosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/storage'
+    | '/comics/$id'
+    | '/dramas/$id'
+    | '/novels/$id'
+    | '/videos/$id'
+    | '/comics/'
+    | '/dramas/'
+    | '/novels/'
+    | '/videos/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/'
-  id: '__root__' | '/_app' | '/login' | '/_app/'
+  to:
+    | '/login'
+    | '/storage'
+    | '/'
+    | '/comics/$id'
+    | '/dramas/$id'
+    | '/novels/$id'
+    | '/videos/$id'
+    | '/comics'
+    | '/dramas'
+    | '/novels'
+    | '/videos'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/_app/storage'
+    | '/_app/'
+    | '/_app/comics/$id'
+    | '/_app/dramas/$id'
+    | '/_app/novels/$id'
+    | '/_app/videos/$id'
+    | '/_app/comics/'
+    | '/_app/dramas/'
+    | '/_app/novels/'
+    | '/_app/videos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -78,15 +194,96 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/storage': {
+      id: '/_app/storage'
+      path: '/storage'
+      fullPath: '/storage'
+      preLoaderRoute: typeof AppStorageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/comics/': {
+      id: '/_app/comics/'
+      path: '/comics'
+      fullPath: '/comics/'
+      preLoaderRoute: typeof AppComicsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/comics/$id': {
+      id: '/_app/comics/$id'
+      path: '/comics/$id'
+      fullPath: '/comics/$id'
+      preLoaderRoute: typeof AppComicsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dramas/': {
+      id: '/_app/dramas/'
+      path: '/dramas'
+      fullPath: '/dramas/'
+      preLoaderRoute: typeof AppDramasIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dramas/$id': {
+      id: '/_app/dramas/$id'
+      path: '/dramas/$id'
+      fullPath: '/dramas/$id'
+      preLoaderRoute: typeof AppDramasIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/novels/': {
+      id: '/_app/novels/'
+      path: '/novels'
+      fullPath: '/novels/'
+      preLoaderRoute: typeof AppNovelsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/novels/$id': {
+      id: '/_app/novels/$id'
+      path: '/novels/$id'
+      fullPath: '/novels/$id'
+      preLoaderRoute: typeof AppNovelsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/videos/': {
+      id: '/_app/videos/'
+      path: '/videos'
+      fullPath: '/videos/'
+      preLoaderRoute: typeof AppVideosIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/videos/$id': {
+      id: '/_app/videos/$id'
+      path: '/videos/$id'
+      fullPath: '/videos/$id'
+      preLoaderRoute: typeof AppVideosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppStorageRoute: typeof AppStorageRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppComicsIdRoute: typeof AppComicsIdRoute
+  AppDramasIdRoute: typeof AppDramasIdRoute
+  AppNovelsIdRoute: typeof AppNovelsIdRoute
+  AppVideosIdRoute: typeof AppVideosIdRoute
+  AppComicsIndexRoute: typeof AppComicsIndexRoute
+  AppDramasIndexRoute: typeof AppDramasIndexRoute
+  AppNovelsIndexRoute: typeof AppNovelsIndexRoute
+  AppVideosIndexRoute: typeof AppVideosIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppStorageRoute: AppStorageRoute,
   AppIndexRoute: AppIndexRoute,
+  AppComicsIdRoute: AppComicsIdRoute,
+  AppDramasIdRoute: AppDramasIdRoute,
+  AppNovelsIdRoute: AppNovelsIdRoute,
+  AppVideosIdRoute: AppVideosIdRoute,
+  AppComicsIndexRoute: AppComicsIndexRoute,
+  AppDramasIndexRoute: AppDramasIndexRoute,
+  AppNovelsIndexRoute: AppNovelsIndexRoute,
+  AppVideosIndexRoute: AppVideosIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
