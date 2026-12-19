@@ -7,6 +7,7 @@
   ],
   "type": "module",
   "scripts": {
+    "dev:api": "bun --filter '@kineoir/api' dev",
     "test": "bun --filter '*' test",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
