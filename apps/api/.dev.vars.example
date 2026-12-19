@@ -1,2 +1,0 @@
-# Copy to .dev.vars for `wrangler dev`. Generate with: openssl rand -base64 32
-BETTER_AUTH_SECRET=change-me-to-a-random-32-byte-secret

@@ -6,7 +6,7 @@ ElysiaJS + Better Auth + Drizzle (D1) on Cloudflare Workers, following
 ## Setup
 
 ```sh
-cp .dev.vars.example .dev.vars   # set BETTER_AUTH_SECRET
+cp .env.example .env   # set BETTER_AUTH_SECRET
 bun run db:migrate:local
 bun run dev                      # http://localhost:8787
 ```

@@ -3,7 +3,9 @@
   "name": "kineoir-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true,
+  },
   "vars": {
     "BETTER_AUTH_URL": "http://localhost:8787",
     "CORS_ORIGINS": "http://localhost:3000",
@@ -12,8 +14,7 @@
     {
       "binding": "DB",
       "database_name": "kineoir",
-      // Replace with the id from `wrangler d1 create kineoir`
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a0c18ced-aa68-49ee-89a1-7d34b0d7711c",
       "migrations_dir": "drizzle",
     },
   ],
