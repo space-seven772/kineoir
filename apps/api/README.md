@@ -17,7 +17,7 @@ bun run dev                      # http://localhost:8787
 | ---------------------------------------- | --------------------------------------------------------------------- |
 | `dev` / `deploy`                         | `wrangler dev` / `wrangler deploy`                                    |
 | `cf-typegen`                             | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
-| `db:generate`                            | Generate a migration from `src/db/schema` into `migrations/`          |
+| `db:generate`                            | Generate a migration from `src/db/schema` into `drizzle/`             |
 | `db:migrate:local` / `db:migrate:remote` | Apply D1 migrations                                                   |
 
 ## Layout
