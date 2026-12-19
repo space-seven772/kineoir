@@ -6,6 +6,7 @@ export default defineConfig({
     "**/dist/**",
     ".agents/**",
     "**/worker-configuration.d.ts",
+    "**/routeTree.gen.ts",
     "bun.lock",
     "skills-lock.json",
   ],
