@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
 import { auth } from ".";
 
-export const authentication = new Elysia({ name: "authentication" })
+export const authentication = new Elysia({ name: "better-auth" })
   .mount(auth.handler)
   .macro({
     auth: {
