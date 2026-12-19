@@ -1,0 +1,5 @@
+{
+  // Root-level scripts and tool configs only; workspaces have their own tsconfig
+  "extends": "./tsconfig.base.json",
+  "include": ["scripts", "*.ts"]
+}
