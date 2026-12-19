@@ -10,7 +10,7 @@ export const parseOrigins = (value: string | undefined) =>
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-export const auth = betterAuth({
+export const betterAuthInstance = betterAuth({
   basePath: "/api/auth",
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
