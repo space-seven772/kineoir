@@ -20,7 +20,12 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    "paths": {
+      "@/*": ["./src/*"],
+      "@kineoir/ui/*": ["../../packages/ui/src/*"]
+    }
   },
   "include": ["src", "cloudflare.config.ts", ".cloudflare/types"]
 }

@@ -1,3 +1,4 @@
+import { Button } from "@kineoir/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
@@ -5,5 +6,10 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <h1>Hello, world!</h1>;
+  return (
+    <div className="flex min-h-svh flex-col items-start gap-4 p-6">
+      <h1 className="font-medium">Hello, world!</h1>
+      <Button>Button</Button>
+    </div>
+  );
 }
