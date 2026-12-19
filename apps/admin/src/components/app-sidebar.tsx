@@ -2,69 +2,45 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@kineoir/ui/components/sidebar";
-import { Link, useMatchRoute, type LinkProps } from "@tanstack/react-router";
-import { LayoutDashboardIcon, ShieldIcon, type LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { LayoutDashboardIcon, ShieldIcon } from "lucide-react";
+import { NavMain, type NavItem } from "@/components/nav-main";
 import { NavUser, type NavUserProps } from "@/components/nav-user";
 
-type NavItem = { title: string; to: LinkProps["to"]; icon: LucideIcon };
-
-const navItems: NavItem[] = [
-  { title: "仪表盘", to: "/", icon: LayoutDashboardIcon },
+// Items with `items` render as collapsible groups.
+const navMain: NavItem[] = [
+  { title: "仪表盘", to: "/", icon: <LayoutDashboardIcon /> },
 ];
 
-export function AppSidebar({ user }: NavUserProps) {
-  const matchRoute = useMatchRoute();
-
+export function AppSidebar({
+  user,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & NavUserProps) {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <ShieldIcon className="size-4" />
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <ShieldIcon />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">Kineoir</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  管理后台
-                </span>
+                <span className="truncate text-xs">管理后台</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>导航</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={Boolean(
-                      matchRoute({ to: item.to, fuzzy: item.to !== "/" }),
-                    )}
-                    render={<Link to={item.to} />}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <NavMain label="导航" items={navMain} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

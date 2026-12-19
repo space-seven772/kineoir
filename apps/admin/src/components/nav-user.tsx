@@ -39,6 +39,21 @@ const themes = [
   { value: "system", label: "跟随系统" },
 ] as const;
 
+function UserInfo({ user }: NavUserProps) {
+  return (
+    <>
+      <Avatar>
+        <AvatarImage src={user.image ?? undefined} alt={user.name} />
+        <AvatarFallback>{user.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <div className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{user.name}</span>
+        <span className="truncate text-xs">{user.email}</span>
+      </div>
+    </>
+  );
+}
+
 export function NavUser({ user }: NavUserProps) {
   const { isMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
@@ -51,68 +66,59 @@ export function NavUser({ user }: NavUserProps) {
     await navigate({ to: "/login" });
   }
 
-  const profile = (
-    <>
-      <Avatar className="size-8 rounded-lg">
-        <AvatarImage src={user.image ?? undefined} alt={user.name} />
-        <AvatarFallback className="rounded-lg">
-          {user.name.slice(0, 1).toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
-      <div className="grid flex-1 text-left text-sm leading-tight">
-        <span className="truncate font-medium">{user.name}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {user.email}
-        </span>
-      </div>
-    </>
-  );
-
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<SidebarMenuButton size="lg" />}
-            className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
+            render={
+              <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
+            }
           >
-            {profile}
+            <UserInfo user={user} />
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="min-w-56"
+            className="w-fit"
             side={isMobile ? "bottom" : "right"}
             align="end"
+            sideOffset={4}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="flex items-center gap-2 text-foreground">
-                {profile}
+              <DropdownMenuLabel className="p-0 font-normal">
+                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                  <UserInfo user={user} />
+                </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
-                <SunMoonIcon />
-                主题
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuRadioGroup
-                  value={theme}
-                  onValueChange={(value) => setTheme(value)}
-                >
-                  {themes.map((t) => (
-                    <DropdownMenuRadioItem key={t.value} value={t.value}>
-                      {t.label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            <DropdownMenuGroup>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <SunMoonIcon />
+                  主题
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={theme}
+                    onValueChange={(value) => setTheme(value)}
+                  >
+                    {themes.map((t) => (
+                      <DropdownMenuRadioItem key={t.value} value={t.value}>
+                        {t.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={signOut}>
-              <LogOutIcon />
-              退出登录
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onClick={signOut}>
+                <LogOutIcon />
+                退出登录
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
