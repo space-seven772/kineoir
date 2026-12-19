@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { anonymous } from "better-auth/plugins/anonymous";
 import { env } from "cloudflare:workers";
 import { db } from "../db";
 import * as schema from "../db/schema";
@@ -17,4 +18,5 @@ export const betterAuthInstance = betterAuth({
   trustedOrigins: parseOrigins(env.CORS_ORIGINS),
   database: drizzleAdapter(db, { provider: "sqlite", schema }),
   emailAndPassword: { enabled: true },
+  plugins: [anonymous()],
 });

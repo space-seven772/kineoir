@@ -20,6 +20,8 @@ export const user = sqliteTable("user", {
     .notNull()
     .default(false),
   image: text("image"),
+  // anonymous plugin
+  isAnonymous: integer("is_anonymous", { mode: "boolean" }).default(false),
   ...timestamps,
 });
 
