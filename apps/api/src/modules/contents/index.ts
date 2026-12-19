@@ -17,6 +17,7 @@ import {
   content,
   contentItem,
   contentStatuses,
+  contentTag,
   contentTypes,
 } from "../../db/schema";
 import {
@@ -27,24 +28,19 @@ import {
   naturalCompare,
   normalizePrefix,
 } from "../../lib/media";
+import { replaceContentTags, withTags } from "../../lib/tags";
+import { optionalEnum, tagName } from "../../lib/validation";
 
 // D1 caps bound parameters per statement at 100; each item row binds 5.
 const INSERT_CHUNK = 15;
-
-// t.UnionEnum injects `default: values[0]`, which would silently fill omitted optional fields
-// (e.g. listing only drafts, or resetting status to draft on PATCH). Strip it.
-function optionalEnum<const T extends readonly [string, ...string[]]>(values: T) {
-  const base = t.UnionEnum(values);
-  const { default: _, ...schema } = base;
-  return t.Optional(schema as typeof base);
-}
 
 const contentFields = {
   title: t.String({ minLength: 1, maxLength: 200 }),
   description: t.Optional(t.Nullable(t.String({ maxLength: 5000 }))),
   author: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
   coverKey: t.Optional(t.Nullable(t.String())),
-  tags: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 30 }))),
+  // Tag names; unknown names are created as tags of the content's type.
+  tags: t.Optional(t.Array(tagName, { maxItems: 20 })),
   status: optionalEnum(contentStatuses),
 };
 
@@ -101,7 +97,12 @@ export const contents = new Elysia({
           .offset((page - 1) * pageSize),
         db.select({ value: count() }).from(content).where(where),
       ]);
-      return { items, total: total?.value ?? 0, page, pageSize };
+      return {
+        items: await withTags(items),
+        total: total?.value ?? 0,
+        page,
+        pageSize,
+      };
     },
     {
       query: t.Object({
@@ -115,12 +116,17 @@ export const contents = new Elysia({
   )
   .post(
     "/",
-    async ({ body }) => {
-      const [row] = await db
-        .insert(content)
-        .values({ id: crypto.randomUUID(), ...body })
-        .returning();
-      return row!;
+    async ({ body: { tags = [], ...fields } }) => {
+      const id = crypto.randomUUID();
+      const [[row]] = await db.batch([
+        db
+          .insert(content)
+          .values({ id, ...fields })
+          .returning(),
+        ...(await replaceContentTags(id, fields.type, tags)),
+      ]);
+      const [result] = await withTags([row!]);
+      return result!;
     },
     {
       body: t.Object({ type: t.UnionEnum(contentTypes), ...contentFields }),
@@ -129,35 +135,43 @@ export const contents = new Elysia({
   .get(
     "/:id",
     async ({ params: { id }, status }) => {
-      const row = await findContent(id);
-      if (!row) return status(404, "Not Found");
+      const found = await findContent(id);
+      if (!found) return status(404, "Not Found");
+      const [row] = await withTags([found]);
       const items = await db
         .select()
         .from(contentItem)
         .where(eq(contentItem.contentId, id))
         .orderBy(asc(contentItem.sort));
-      return { ...row, items };
+      return { ...row!, items };
     },
     { params: idParams },
   )
   .patch(
     "/:id",
-    async ({ params: { id }, body, status }) => {
-      const [row] = await db
-        .update(content)
-        .set(body)
-        .where(eq(content.id, id))
-        .returning();
-      return row ?? status(404, "Not Found");
+    async ({ params: { id }, body: { tags, ...fields }, status }) => {
+      const existing = await findContent(id);
+      if (!existing) return status(404, "Not Found");
+      const [[row]] = await db.batch([
+        db
+          .update(content)
+          .set({ ...fields, updatedAt: new Date() })
+          .where(eq(content.id, id))
+          .returning(),
+        ...(tags ? await replaceContentTags(id, existing.type, tags) : []),
+      ]);
+      const [result] = await withTags([row!]);
+      return result!;
     },
     { params: idParams, body: t.Partial(t.Object(contentFields)) },
   )
   .delete(
     "/:id",
     async ({ params: { id }, status }) => {
-      // Items first: don't rely on D1 enforcing the cascade.
-      const [, deleted] = await db.batch([
+      // Children first: don't rely on D1 enforcing the cascade.
+      const [, , deleted] = await db.batch([
         db.delete(contentItem).where(eq(contentItem.contentId, id)),
+        db.delete(contentTag).where(eq(contentTag.contentId, id)),
         db.delete(content).where(eq(content.id, id)).returning(),
       ]);
       return deleted.length ? { id } : status(404, "Not Found");

@@ -8,6 +8,7 @@ import { auth } from "./auth/mount";
 import { contents } from "./modules/contents";
 import { health } from "./modules/health";
 import { storage } from "./modules/storage";
+import { tags } from "./modules/tags";
 
 const allowedOrigins = parseOrigins(env.CORS_ORIGINS);
 
@@ -24,6 +25,7 @@ export const app = new Elysia({ adapter: CloudflareAdapter, prefix: "/api" })
   .use(health)
   .use(storage)
   .use(contents)
+  .use(tags)
   .get("/me", ({ user }) => user, { auth: true });
 
 export type App = typeof app;

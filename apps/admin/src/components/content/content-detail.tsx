@@ -91,6 +91,7 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: detailQuery.queryKey }),
       queryClient.invalidateQueries({ queryKey: ["contents", type] }),
+      queryClient.invalidateQueries({ queryKey: ["tags", type] }),
     ]);
 
   async function run<T>(action: () => Promise<T>, success: string | ((result: T) => string)) {

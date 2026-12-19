@@ -76,6 +76,7 @@ import {
   PencilIcon,
   PlusIcon,
   SearchIcon,
+  TagsIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -96,6 +97,7 @@ import {
 } from "@/lib/content";
 import { unwrap } from "@/lib/query";
 import { ContentFormDialog, type ContentFormValues } from "./content-form-dialog";
+import { TagManagerDialog } from "./tag-manager-dialog";
 
 const statusFilterItems = [
   { value: "all", label: "全部状态" },
@@ -119,13 +121,19 @@ export function ContentList({
     placeholderData: keepPreviousData,
   });
   const [createOpen, setCreateOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [editing, setEditing] = useState<ContentRow>();
   const [deleting, setDeleting] = useState<ContentRow>();
 
   const page = search.page ?? 1;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["contents", type] });
+  // Saving content may create tags and changes tag usage counts.
+  const invalidate = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["contents", type] }),
+      queryClient.invalidateQueries({ queryKey: ["tags", type] }),
+    ]);
 
   async function create(values: ContentFormValues) {
     try {
@@ -173,7 +181,11 @@ export function ContentList({
         <CardDescription>
           共 {data?.total ?? "…"} 部{meta.label}，资源文件来自 R2 存储桶
         </CardDescription>
-        <CardAction>
+        <CardAction className="flex gap-2">
+          <Button variant="outline" onClick={() => setTagsOpen(true)}>
+            <TagsIcon data-icon="inline-start" />
+            标签管理
+          </Button>
           <Button onClick={() => setCreateOpen(true)}>
             <PlusIcon data-icon="inline-start" />
             新建{meta.label}
@@ -382,6 +394,7 @@ export function ContentList({
         </CardFooter>
       )}
 
+      <TagManagerDialog type={type} open={tagsOpen} onOpenChange={setTagsOpen} />
       <ContentFormDialog type={type} open={createOpen} onOpenChange={setCreateOpen} onSubmit={create} />
       <ContentFormDialog
         type={type}

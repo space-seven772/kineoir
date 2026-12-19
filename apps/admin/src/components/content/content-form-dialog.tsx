@@ -26,6 +26,7 @@ import { Spinner } from "@kineoir/ui/components/spinner";
 import { Textarea } from "@kineoir/ui/components/textarea";
 import { useState, type FormEvent } from "react";
 import { R2KeyInput } from "@/components/storage/r2-key-input";
+import { TagPicker } from "./tag-picker";
 import {
   contentStatusItems,
   contentTypeMeta,
@@ -94,7 +95,7 @@ function ContentForm({
   const [author, setAuthor] = useState(initial?.author ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [coverKey, setCoverKey] = useState(initial?.coverKey ?? "");
-  const [tags, setTags] = useState((initial?.tags ?? []).join(", "));
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
   const [status, setStatus] = useState<ContentStatus>(
     initial?.status ?? "draft",
   );
@@ -109,14 +110,7 @@ function ContentForm({
         author: author.trim() || null,
         description: description.trim() || null,
         coverKey: coverKey.trim() || null,
-        tags: [
-          ...new Set(
-            tags
-              .split(/[,，]/)
-              .map((tag) => tag.trim())
-              .filter(Boolean),
-          ),
-        ],
+        tags,
         status,
       });
     } finally {
@@ -171,13 +165,13 @@ function ContentForm({
         <div className="grid gap-6 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="content-tags">标签</FieldLabel>
-            <Input
+            <TagPicker
               id="content-tags"
-              placeholder="热血, 悬疑"
+              type={type}
               value={tags}
-              onChange={(event) => setTags(event.target.value)}
+              onValueChange={setTags}
             />
-            <FieldDescription>用逗号分隔</FieldDescription>
+            <FieldDescription>输入新名称可直接创建标签</FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="content-status">状态</FieldLabel>

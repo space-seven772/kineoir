@@ -106,6 +106,39 @@ test("content CRUD and importing episodes/chapters from R2", async () => {
   expect(d1.sqlite.query("SELECT count(*) AS n FROM content_item WHERE content_id = ?").get(drama.id)).toEqual({ n: 0 });
 });
 
+test("tags are managed per content type and linked by name", async () => {
+  const cookie = await signUp("tagger@example.com", "admin");
+  type Tag = { id: string; name: string; contentCount: number };
+  const listTags = async (type: string): Promise<Tag[]> => read(request(`/admin/tags?type=${type}`, { cookie }));
+  const byName = async (type: string, name: string) => (await listTags(type)).find((tag) => tag.name === name);
+
+  // Seeded by migration.
+  expect((await listTags("novel")).map((tag) => tag.name)).toContain("玄幻");
+
+  const novel = await read(
+    request("/admin/contents", { ...json({ type: "novel", title: "小说C", tags: ["玄幻", " 新标签 ", "玄幻"] }), cookie }),
+  );
+  expect(novel.tags).toEqual(["玄幻", "新标签"]);
+  const created = await byName("novel", "新标签");
+  expect(created).toMatchObject({ contentCount: 1 });
+  // Same name under another type is a separate tag.
+  expect(await byName("comic", "新标签")).toBeUndefined();
+
+  const duplicate = await request("/admin/tags", { ...json({ type: "novel", name: "玄幻" }), cookie });
+  expect(duplicate.status).toBe(409);
+
+  const renamed = await request(`/admin/tags/${created!.id}`, { method: "PATCH", body: JSON.stringify({ name: "改名" }), cookie });
+  expect(renamed.status).toBe(200);
+  expect((await read(request(`/admin/contents/${novel.id}`, { cookie }))).tags).toEqual(["玄幻", "改名"]);
+
+  const xuanhuan = await byName("novel", "玄幻");
+  expect((await request(`/admin/tags/${xuanhuan!.id}`, { method: "DELETE", cookie })).status).toBe(200);
+  expect((await read(request(`/admin/contents/${novel.id}`, { cookie }))).tags).toEqual(["改名"]);
+
+  const cleared = await read(request(`/admin/contents/${novel.id}`, { method: "PATCH", body: JSON.stringify({ tags: [] }), cookie }));
+  expect(cleared.tags).toEqual([]);
+});
+
 test("storage lists folders and serves byte ranges", async () => {
   const cookie = await signUp("admin2@example.com", "admin");
   const upload = await request("/admin/storage/file?key=videos/v/01.mp4", {

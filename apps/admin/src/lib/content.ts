@@ -157,6 +157,16 @@ export const contentDetailQuery = (id: string) =>
     queryFn: () => fetchContentDetail(id),
   });
 
+const fetchTags = (type: ContentType) =>
+  unwrap(api.admin.tags.get({ query: { type } }));
+export type TagRow = Awaited<ReturnType<typeof fetchTags>>[number];
+
+export const tagListQuery = (type: ContentType) =>
+  queryOptions({
+    queryKey: ["tags", type],
+    queryFn: () => fetchTags(type),
+  });
+
 export const storageListQuery = (prefix: string) =>
   infiniteQueryOptions({
     queryKey: ["storage", prefix],

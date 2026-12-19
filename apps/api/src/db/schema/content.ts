@@ -1,6 +1,12 @@
 // Content catalogue: videos, comics, novels and short dramas. Media files live in R2; rows only store object keys.
-import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { timestamps } from "./auth";
 
 export const contentTypes = ["video", "comic", "novel", "drama"] as const;
@@ -18,10 +24,6 @@ export const content = sqliteTable(
     description: text("description"),
     author: text("author"),
     coverKey: text("cover_key"),
-    tags: text("tags", { mode: "json" })
-      .$type<string[]>()
-      .notNull()
-      .default(sql`'[]'`),
     status: text("status", { enum: contentStatuses })
       .notNull()
       .default("draft"),
@@ -48,4 +50,33 @@ export const contentItem = sqliteTable(
     ...timestamps,
   },
   (table) => [index("content_item_content_sort_idx").on(table.contentId, table.sort)],
+);
+
+// Tags are managed per content type; names are unique within a type.
+export const tag = sqliteTable(
+  "tag",
+  {
+    id: text("id").primaryKey(),
+    type: text("type", { enum: contentTypes }).notNull(),
+    name: text("name").notNull(),
+    sort: integer("sort").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("tag_type_name_idx").on(table.type, table.name)],
+);
+
+export const contentTag = sqliteTable(
+  "content_tag",
+  {
+    contentId: text("content_id")
+      .notNull()
+      .references(() => content.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.contentId, table.tagId] }),
+    index("content_tag_tag_idx").on(table.tagId),
+  ],
 );
