@@ -19,6 +19,7 @@ bun run dev                      # http://localhost:8787
 | `cf-typegen`                             | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
 | `db:generate`                            | Generate a migration from `src/db/schema` into `drizzle/`             |
 | `db:migrate:local` / `db:migrate:remote` | Apply D1 migrations                                                   |
+| `admin:create`                           | Create or promote an admin user (`--email`, `--remote`)               |
 
 ## Layout
 
@@ -37,12 +38,13 @@ All routes are served under the `/api` prefix: `/api/health`, `/api/auth/*` (Bet
 
 ## Admin
 
-The Better Auth [admin plugin](https://better-auth.com/docs/plugins/admin) adds `role`/ban fields and the `/api/auth/admin/*` endpoints. Only users with the `admin` role can sign in to `apps/admin`. New users get `role = 'user'`; promote the first admin after they sign up:
+The Better Auth [admin plugin](https://better-auth.com/docs/plugins/admin) adds `role`/ban fields and the `/api/auth/admin/*` endpoints. Only users with the `admin` role can sign in to `apps/admin`. New users get `role = 'user'`. Create the first admin (or promote an existing user and reset their password) with:
 
 ```sh
-bunx wrangler d1 execute DB --local --command "UPDATE user SET role = 'admin' WHERE email = 'you@example.com'"
-# use --remote for production
+bun run admin:create --email you@example.com [--name Admin] [--remote]   # prompts for the password
 ```
+
+The script writes to D1 through `wrangler d1 execute` (local by default), so the API does not need to be running.
 
 `zod` is a direct dependency only so `tsconfig.types.json` can emit the admin plugin's types (TS2883).
 
