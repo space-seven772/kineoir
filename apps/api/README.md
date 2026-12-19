@@ -29,6 +29,7 @@ src/
   app.ts        Elysia app: CORS, OpenAPI, auth, modules
   auth/         Better Auth instance + Elysia plugin (`auth: true` macro)
   db/           Drizzle client and schema
+  lib/          Shared helpers (R2 listing, media kinds)
   modules/      Feature modules (one Elysia plugin each)
 ```
 
@@ -46,6 +47,33 @@ bun run admin:create --email you@example.com [--name Admin] [--remote]   # promp
 
 The script writes to D1 through `wrangler d1 execute` (local by default), so the API does not need to be running.
 
+## Content & media
+
+The platform hosts four content types (`video` 视频, `comic` 漫画, `novel` 小说, `drama` 短剧) in the `content` table; each has ordered episodes/chapters in `content_item`. Media files are **not** stored in D1 — rows only hold keys in the `MEDIA` R2 bucket:
+
+| Type              | `content_item.source_key`                     |
+| ----------------- | --------------------------------------------- |
+| `video` / `drama` | a video file (`.mp4`, `.webm`, `.m3u8`, …)    |
+| `novel`           | a text file (`.txt`, `.md`, `.html`)          |
+| `comic`           | a folder prefix (`comics/x/001/`) of page images |
+
+`content.cover_key` points at a cover image. Videos are referenced as-is; there is no transcoding or parsing yet.
+
+Admin-only endpoints (`admin: true` macro, requires the `admin` role):
+
+| Route                                                  | Description                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `GET /api/admin/storage?prefix=&cursor=`               | List R2 folders/objects under a prefix                                       |
+| `GET/PUT/DELETE /api/admin/storage/file?key=`          | Stream (with `Range` support) / upload / delete an object                    |
+| `GET/POST /api/admin/contents`                         | List (`type`, `status`, `q`, `page`, `pageSize`) / create content            |
+| `GET/PATCH/DELETE /api/admin/contents/:id`             | Detail with items / update / delete (items too; R2 files are kept)           |
+| `POST /api/admin/contents/:id/items`                   | Add an episode/chapter                                                       |
+| `POST /api/admin/contents/:id/items/import`            | Create items from every matching file (comics: sub-folder) under an R2 prefix, natural-sorted; already attached keys are skipped |
+| `PUT /api/admin/contents/:id/items/order`              | Reorder items (`{ ids }`)                                                    |
+| `PATCH/DELETE /api/admin/contents/:id/items/:itemId`   | Update / delete an item                                                      |
+
+Locally `wrangler dev` simulates the bucket; seed it from the admin's 资源存储 page or with `wrangler r2 object put kineoir-media/<key> --file <path> --local`.
+
 `zod` is a direct dependency only so `tsconfig.types.json` can emit the admin plugin's types (TS2883).
 
-Before deploying, create the database with `wrangler d1 create kineoir`, put its id in `wrangler.jsonc`, and set the secret with `wrangler secret put BETTER_AUTH_SECRET`.
+Before deploying, create the database with `wrangler d1 create kineoir`, put its id in `wrangler.jsonc`, create the media bucket with `wrangler r2 bucket create kineoir-media`, and set the secret with `wrangler secret put BETTER_AUTH_SECRET`.

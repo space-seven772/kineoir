@@ -18,5 +18,11 @@
       "migrations_dir": "drizzle",
     },
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "kineoir-media",
+    },
+  ],
   "account_id": "19c9d21f77ba76dc14d8f2923726b33d",
 }
