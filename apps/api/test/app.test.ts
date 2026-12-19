@@ -94,6 +94,13 @@ test("content CRUD and importing episodes/chapters from R2", async () => {
   const list = await read(request("/admin/contents?type=drama", { cookie }));
   expect(list).toMatchObject({ total: 1, items: [{ id: drama.id, itemCount: 3 }] });
 
+  // Omitted optional enums must not fall back to a default (e.g. status "draft").
+  const patch = (body: unknown) => request(`/admin/contents/${drama.id}`, { method: "PATCH", body: JSON.stringify(body), cookie });
+  await patch({ status: "published" });
+  expect(await read(patch({ title: "短剧A2" }))).toMatchObject({ title: "短剧A2", status: "published" });
+  expect(await read(request("/admin/contents", { cookie }))).toMatchObject({ total: 2 });
+  expect(await read(request("/admin/contents?type=drama&status=published", { cookie }))).toMatchObject({ total: 1 });
+
   expect((await request(`/admin/contents/${drama.id}`, { method: "DELETE", cookie })).status).toBe(200);
   expect((await request(`/admin/contents/${drama.id}`, { cookie })).status).toBe(404);
   expect(d1.sqlite.query("SELECT count(*) AS n FROM content_item WHERE content_id = ?").get(drama.id)).toEqual({ n: 0 });

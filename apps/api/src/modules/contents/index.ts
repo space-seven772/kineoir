@@ -31,13 +31,21 @@ import {
 // D1 caps bound parameters per statement at 100; each item row binds 5.
 const INSERT_CHUNK = 15;
 
+// t.UnionEnum injects `default: values[0]`, which would silently fill omitted optional fields
+// (e.g. listing only drafts, or resetting status to draft on PATCH). Strip it.
+function optionalEnum<const T extends readonly [string, ...string[]]>(values: T) {
+  const base = t.UnionEnum(values);
+  const { default: _, ...schema } = base;
+  return t.Optional(schema as typeof base);
+}
+
 const contentFields = {
   title: t.String({ minLength: 1, maxLength: 200 }),
   description: t.Optional(t.Nullable(t.String({ maxLength: 5000 }))),
   author: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
   coverKey: t.Optional(t.Nullable(t.String())),
   tags: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 30 }))),
-  status: t.Optional(t.UnionEnum(contentStatuses)),
+  status: optionalEnum(contentStatuses),
 };
 
 const itemFields = {
@@ -97,8 +105,8 @@ export const contents = new Elysia({
     },
     {
       query: t.Object({
-        type: t.Optional(t.UnionEnum(contentTypes)),
-        status: t.Optional(t.UnionEnum(contentStatuses)),
+        type: optionalEnum(contentTypes),
+        status: optionalEnum(contentStatuses),
         q: t.Optional(t.String()),
         page: t.Optional(t.Numeric({ minimum: 1 })),
         pageSize: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
