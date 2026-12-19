@@ -23,7 +23,8 @@
     "lefthook": "^2.3.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.1.2000"
+    "oxlint-tsgolint": "^7.1.2000",
+    "wrangler": "^4.176.0"
   },
   "peerDependencies": {
     "typescript": "^7"
