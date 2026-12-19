@@ -15,7 +15,7 @@ import {
 import { Input } from "@kineoir/ui/components/input";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { authClient } from "@/lib/auth";
+import { authClient, isAdmin } from "@/lib/auth";
 import { meQuery, safeRedirect } from "@/lib/query";
 
 export const Route = createFileRoute("/login")({
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/login")({
   }),
   beforeLoad: async ({ context, search }) => {
     const user = await context.queryClient.ensureQueryData(meQuery);
-    if (user && !user.isAnonymous) {
+    if (isAdmin(user)) {
       throw redirect({ href: search.redirect ?? "/" });
     }
   },
@@ -46,10 +46,17 @@ function Login() {
     setPending(true);
     setError(undefined);
 
-    const { error } = await authClient.signIn.email({ email, password });
+    const { data, error } = await authClient.signIn.email({ email, password });
 
     if (error) {
       setError(error.message ?? "登录失败，请重试");
+      setPending(false);
+      return;
+    }
+
+    if (!isAdmin(data.user)) {
+      await authClient.signOut();
+      setError("该账号没有管理员权限");
       setPending(false);
       return;
     }

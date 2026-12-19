@@ -33,6 +33,17 @@ src/
 
 Bindings are read with `import { env } from "cloudflare:workers"`.
 
-All routes are served under the `/api` prefix: `/api/health`, `/api/auth/*` (Better Auth; email/password plus anonymous sign-in via `POST /api/auth/sign-in/anonymous`), `/api/me` (requires session), `/api/openapi`. `apps/www` proxies `/api/*` to this Worker through a service binding.
+All routes are served under the `/api` prefix: `/api/health`, `/api/auth/*` (Better Auth; email/password plus anonymous sign-in via `POST /api/auth/sign-in/anonymous`), `/api/me` (requires session), `/api/openapi`. `apps/www` and `apps/admin` proxy `/api/*` to this Worker through a service binding.
+
+## Admin
+
+The Better Auth [admin plugin](https://better-auth.com/docs/plugins/admin) adds `role`/ban fields and the `/api/auth/admin/*` endpoints. Only users with the `admin` role can sign in to `apps/admin`. New users get `role = 'user'`; promote the first admin after they sign up:
+
+```sh
+bunx wrangler d1 execute DB --local --command "UPDATE user SET role = 'admin' WHERE email = 'you@example.com'"
+# use --remote for production
+```
+
+`zod` is a direct dependency only so `tsconfig.types.json` can emit the admin plugin's types (TS2883).
 
 Before deploying, create the database with `wrangler d1 create kineoir`, put its id in `wrangler.jsonc`, and set the secret with `wrangler secret put BETTER_AUTH_SECRET`.

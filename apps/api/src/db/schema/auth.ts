@@ -22,6 +22,11 @@ export const user = sqliteTable("user", {
   image: text("image"),
   // anonymous plugin
   isAnonymous: integer("is_anonymous", { mode: "boolean" }).default(false),
+  // admin plugin
+  role: text("role"),
+  banned: integer("banned", { mode: "boolean" }).default(false),
+  banReason: text("ban_reason"),
+  banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
   ...timestamps,
 });
 
@@ -33,6 +38,8 @@ export const session = sqliteTable(
     token: text("token").notNull().unique(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    // admin plugin
+    impersonatedBy: text("impersonated_by"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),

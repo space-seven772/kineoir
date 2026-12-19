@@ -11,13 +11,14 @@ import {
   useMatches,
 } from "@tanstack/react-router";
 import { AppSidebar } from "@/components/app-sidebar";
+import { isAdmin } from "@/lib/auth";
 import { meQuery } from "@/lib/query";
 
-// Pathless layout: every route under `_app/` requires a signed-in, non-anonymous user.
+// Pathless layout: every route under `_app/` requires a signed-in admin.
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
     const user = await context.queryClient.ensureQueryData(meQuery);
-    if (!user || user.isAnonymous) {
+    if (!user || !isAdmin(user)) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
     return { user };
