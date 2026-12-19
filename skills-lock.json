@@ -14,6 +14,13 @@
       "source": "cloudflare/skills",
       "sourceType": "github"
     },
+    "elysiajs": {
+      "commit": "1466d85aa4f2a0fec91f71311e65bbfa91aa7dc5",
+      "computedHash": "a6c0405d2b902e2fe6227d612812d376f5ebb568ea55ec28634f92abf16485c4",
+      "skillPath": "elysia/SKILL.md",
+      "source": "elysiajs/skills",
+      "sourceType": "github"
+    },
     "workers-best-practices": {
       "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
       "computedHash": "c08ae4848ec2879deb708a7102c011b4303fd4355f9f7e312df96de89cc4639f",
