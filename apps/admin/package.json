@@ -1,0 +1,36 @@
+{
+  "name": "@kineoir/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "tsc -b && vite build",
+    "deploy": "bun run build && wrangler deploy",
+    "preview": "vite preview",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@elysiajs/eden": "^1.4.9",
+    "@kineoir/api": "workspace:*",
+    "@kineoir/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-router": "^1.171.0",
+    "better-auth": "1.7.31",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-plugin": "^1.170.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.3"
+  }
+}

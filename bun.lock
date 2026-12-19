@@ -18,6 +18,33 @@
         "typescript": "^7",
       },
     },
+    "apps/admin": {
+      "name": "@kineoir/admin",
+      "version": "0.0.0",
+      "dependencies": {
+        "@elysiajs/eden": "^1.4.9",
+        "@kineoir/api": "workspace:*",
+        "@kineoir/ui": "workspace:*",
+        "@tanstack/react-query": "^5.108.9",
+        "@tanstack/react-router": "^1.171.0",
+        "better-auth": "1.7.31",
+        "lucide-react": "^1.94.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+      },
+      "devDependencies": {
+        "@cloudflare/vite-plugin": "^1.72.3",
+        "@tailwindcss/vite": "^4.3.5",
+        "@tanstack/router-plugin": "^1.170.1",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.3",
+      },
+    },
     "apps/api": {
       "name": "@kineoir/api",
       "dependencies": {
@@ -363,6 +390,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.9", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.0.3", "@jridgewell/sourcemap-codec": "^1.4.10" } }, "sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ=="],
 
     "@json-render/core": ["@json-render/core@0.23.2", "", { "dependencies": { "zod": "^4.3.6" } }, "sha512-2BRXjS2uWLLmlPnlw9kvtCYJFSmnYqBhUyqf6dx7MheKhedGoz80rf4s0XTdGDVue2MLwnFqpcamcEnHi1HLeQ=="],
+
+    "@kineoir/admin": ["@kineoir/admin@workspace:apps/admin"],
 
     "@kineoir/api": ["@kineoir/api@workspace:apps/api"],
 
