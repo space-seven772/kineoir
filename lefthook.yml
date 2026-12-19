@@ -1,0 +1,9 @@
+# Lefthook configuration
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  commands:
+    lint:
+      glob: "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      run: bun run lint --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
