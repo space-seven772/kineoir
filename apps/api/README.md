@@ -33,6 +33,6 @@ src/
 
 Bindings are read with `import { env } from "cloudflare:workers"`.
 
-Endpoints: `/health`, `/api/auth/*` (Better Auth), `/api/me` (requires session), `/openapi`.
+All routes are served under the `/api` prefix: `/api/health`, `/api/auth/*` (Better Auth), `/api/me` (requires session), `/api/openapi`. `apps/www` proxies `/api/*` to this Worker through a service binding.
 
 Before deploying, create the database with `wrangler d1 create kineoir`, put its id in `wrangler.jsonc`, and set the secret with `wrangler secret put BETTER_AUTH_SECRET`.

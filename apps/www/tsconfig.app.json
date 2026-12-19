@@ -27,5 +27,7 @@
       "@kineoir/ui/*": ["../../packages/ui/src/*"]
     }
   },
-  "include": ["src", "cloudflare.config.ts", ".cloudflare/types"]
+  "include": ["src", "worker-configuration.d.ts"],
+  // Eden imports the api App type; resolve it from emitted declarations
+  "references": [{ "path": "../api/tsconfig.types.json" }]
 }

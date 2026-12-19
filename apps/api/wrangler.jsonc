@@ -7,8 +7,8 @@
     "enabled": true,
   },
   "vars": {
-    "BETTER_AUTH_URL": "http://localhost:8787",
-    "CORS_ORIGINS": "http://localhost:3000",
+    "BETTER_AUTH_URL": "http://localhost:5173",
+    "CORS_ORIGINS": "http://localhost:5173",
   },
   "d1_databases": [
     {

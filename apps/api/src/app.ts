@@ -9,7 +9,7 @@ import { health } from "./modules/health";
 
 const allowedOrigins = parseOrigins(env.CORS_ORIGINS);
 
-export const app = new Elysia({ adapter: CloudflareAdapter })
+export const app = new Elysia({ adapter: CloudflareAdapter, prefix: "/api" })
   .use(
     cors({
       origin: allowedOrigins,

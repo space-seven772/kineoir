@@ -1,0 +1,13 @@
+{
+  // Emits declarations so other workspaces (apps/www via Eden) can consume the App type
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "outDir": "./node_modules/.tmp/types",
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.types.tsbuildinfo"
+  },
+  "include": ["src", "worker-configuration.d.ts"]
+}
