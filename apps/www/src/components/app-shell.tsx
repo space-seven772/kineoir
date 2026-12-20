@@ -19,7 +19,6 @@ import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState, useSearch } from "@tanstack/react-router";
 import {
-  ClapperboardIcon,
   HouseIcon,
   SearchIcon,
   UserRoundIcon,
@@ -100,9 +99,11 @@ function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <ClapperboardIcon />
-              </div>
+              <img
+                src="/favicon.svg"
+                alt=""
+                className="aspect-square size-8 shrink-0"
+              />
               <span className="font-heading text-lg font-semibold tracking-tight">
                 Kineoir
               </span>
@@ -158,7 +159,7 @@ function TopBar() {
         to="/"
         className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight md:hidden"
       >
-        <ClapperboardIcon className="size-5" />
+        <img src="/favicon.svg" alt="" className="size-6" />
         Kineoir
       </Link>
       <SearchForm
