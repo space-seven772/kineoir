@@ -3,6 +3,7 @@ import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon, ListIcon } from "lucide-react";
+import { MediaPlayer } from "@/components/media-player";
 import { mediaUrl } from "@/lib/content";
 import { contentQuery, itemQuery } from "@/lib/query";
 
@@ -46,22 +47,16 @@ function Reader() {
       </div>
 
       {item.type === "video" && (
-        <video
+        <MediaPlayer
           key={item.id}
           src={mediaUrl(item.sourceKey)}
-          controls
-          autoPlay
-          playsInline
-          className="aspect-video w-full rounded-xl bg-black"
+          className="aspect-video w-full bg-black"
         />
       )}
       {item.type === "drama" && (
-        <video
+        <MediaPlayer
           key={item.id}
           src={mediaUrl(item.sourceKey)}
-          controls
-          autoPlay
-          playsInline
           onEnded={() =>
             next &&
             navigate({
@@ -69,7 +64,7 @@ function Reader() {
               params: { id, itemId: next.id },
             })
           }
-          className="mx-auto aspect-[9/16] max-h-[80svh] w-full max-w-sm rounded-xl bg-black"
+          className="mx-auto aspect-[9/16] max-h-[80svh] w-full max-w-sm bg-black"
         />
       )}
       {item.type === "comic" && (

@@ -61,15 +61,19 @@ export async function listAll(bucket: R2Bucket, prefix: string) {
 
 // Byte range actually served, for the 206 `Content-Range` header.
 function rangeOf(range: R2Range, size: number) {
-  if ("suffix" in range) {
-    const start = Math.max(size - range.suffix, 0);
+  // Local R2 (miniflare) returns `{ offset, length, suffix: undefined }`, so `"suffix" in range` is unreliable.
+  const { offset, length, suffix } = range as {
+    offset?: number;
+    length?: number;
+    suffix?: number;
+  };
+  if (suffix !== undefined) {
+    const start = Math.max(size - suffix, 0);
     return { start, end: size - 1 };
   }
-  const start = range.offset ?? 0;
+  const start = offset ?? 0;
   const end =
-    range.length === undefined
-      ? size - 1
-      : Math.min(start + range.length, size) - 1;
+    length === undefined ? size - 1 : Math.min(start + length, size) - 1;
   return { start, end };
 }
 
