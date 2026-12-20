@@ -10,43 +10,50 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import {
-  BookBookmarkIcon,
-  BookOpenIcon,
-  FilmSlateIcon,
   HouseIcon,
-  type Icon,
-  MonitorPlayIcon,
+  MagnifyingGlassIcon,
+  SquaresFourIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
-import { ArrowLeftIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { SearchForm } from "@/components/search-form";
-import { type Section, sections } from "@/lib/content";
+import { sections } from "@/lib/content";
 import { meQuery } from "@/lib/query";
 
-const sectionIcons: Record<Section["type"], Icon> = {
-  video: MonitorPlayIcon,
-  comic: BookOpenIcon,
-  novel: BookBookmarkIcon,
-  drama: FilmSlateIcon,
-};
+const sectionPaths = sections.map((section) => `/${section.path}` as const);
 
-const navItems = [
-  { to: "/", label: "主页", icon: HouseIcon } as const,
+const desktopNav = [
+  { to: "/", label: "主页" } as const,
   ...sections.map((section) => ({
     to: `/${section.path}` as const,
     label: section.label,
-    icon: sectionIcons[section.type],
   })),
-  { to: "/me", label: "我的", icon: UserCircleIcon } as const,
 ];
 
-function useActivePath() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  return navItems.findLast((item) =>
-    item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
-  )?.to;
+const tabItems = [
+  { to: "/", label: "主页", icon: HouseIcon, match: ["/"] },
+  {
+    to: "/videos",
+    label: "分类",
+    icon: SquaresFourIcon,
+    match: sectionPaths,
+  },
+  {
+    to: "/search",
+    label: "搜索",
+    icon: MagnifyingGlassIcon,
+    match: ["/search"],
+  },
+  { to: "/me", label: "我的", icon: UserCircleIcon, match: ["/me"] },
+] as const;
+
+const isMatch = (pathname: string, to: string) =>
+  to === "/" ? pathname === "/" : pathname.startsWith(to);
+
+function usePathname() {
+  return useRouterState({ select: (s) => s.location.pathname });
 }
 
 function UserButton() {
@@ -77,7 +84,8 @@ function UserButton() {
   );
 }
 
-function TopBar({ active }: { active?: string }) {
+function TopBar({ pathname }: { pathname: string }) {
+  const active = desktopNav.findLast((item) => isMatch(pathname, item.to))?.to;
   const { q } = useSearch({ strict: false });
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -104,7 +112,7 @@ function TopBar({ active }: { active?: string }) {
           Kineoir
         </Link>
         <nav className="hidden items-center gap-1 md:flex">
-          {navItems.slice(0, -1).map((item) => (
+          {desktopNav.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -127,30 +135,21 @@ function TopBar({ active }: { active?: string }) {
           defaultValue={q}
           className="ml-auto hidden w-full max-w-xs md:block lg:max-w-sm"
         />
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="搜索"
-            className="md:hidden"
-            render={<Link to="/search" />}
-            nativeButton={false}
-          >
-            <SearchIcon />
-          </Button>
-          <div className="hidden md:block">
-            <UserButton />
-          </div>
+        <div className="ml-auto hidden md:ml-0 md:block">
+          <UserButton />
         </div>
       </div>
     </header>
   );
 }
 
-function TabBar({ active }: { active?: string }) {
+function TabBar({ pathname }: { pathname: string }) {
+  const active = tabItems.find((item) =>
+    item.match.some((to) => isMatch(pathname, to)),
+  )?.to;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
-      {navItems.map((item) => (
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
+      {tabItems.map((item) => (
         <Link
           key={item.to}
           to={item.to}
@@ -162,7 +161,7 @@ function TabBar({ active }: { active?: string }) {
           {active === item.to && (
             <motion.span
               layoutId="nav-mobile"
-              className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
+              className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary"
             />
           )}
           <item.icon
@@ -177,15 +176,15 @@ function TabBar({ active }: { active?: string }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const active = useActivePath();
+  const pathname = usePathname();
 
   return (
     <div className="flex min-h-svh flex-col">
-      <TopBar active={active} />
+      <TopBar pathname={pathname} />
       <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 pt-4 pb-24 md:px-8 md:pt-6 md:pb-12 lg:px-12">
         {children}
       </main>
-      <TabBar active={active} />
+      <TabBar pathname={pathname} />
     </div>
   );
 }

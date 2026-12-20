@@ -3,7 +3,7 @@ import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ContentGrid } from "@/components/content-card";
-import { sectionByType, type ContentType } from "@/lib/content";
+import { sectionByType, sections, type ContentType } from "@/lib/content";
 import { contentsQuery, tagsQuery } from "@/lib/query";
 
 export function SectionPage({
@@ -20,7 +20,28 @@ export function SectionPage({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-4xl">
+        <nav
+          aria-label="分类切换"
+          className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden"
+        >
+          {sections.map((item) => {
+            const selected = item.type === type;
+            return (
+              <Button
+                key={item.type}
+                variant={selected ? "default" : "secondary"}
+                className="shrink-0 rounded-full"
+                aria-current={selected ? "page" : undefined}
+                render={<Link to={`/${item.path}`} />}
+                nativeButton={false}
+              >
+                <item.icon data-icon="inline-start" />
+                {item.label}
+              </Button>
+            );
+          })}
+        </nav>
+        <h1 className="hidden font-heading text-3xl font-semibold tracking-tight md:block md:text-4xl">
           {section.label}
         </h1>
         <p className="text-sm text-muted-foreground">
