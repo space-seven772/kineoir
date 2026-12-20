@@ -30,7 +30,7 @@ export function MediaPlayer({
     <VideoPlayer>
       <VideoSkin
         className={cn(
-          "mx-auto bg-black [--chrome:12rem] md:[--chrome:9.5rem]",
+          "mx-auto bg-black [--chrome:9.5rem]",
           className,
         )}
         style={style}

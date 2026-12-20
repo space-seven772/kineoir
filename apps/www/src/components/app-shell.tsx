@@ -14,6 +14,7 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from "@kineoir/ui/components/sidebar";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -23,8 +24,7 @@ import {
   SearchIcon,
   UserRoundIcon,
 } from "lucide-react";
-import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { SearchForm } from "@/components/search-form";
 import { sections } from "@/lib/content";
 import { meQuery } from "@/lib/query";
@@ -78,6 +78,11 @@ function UserAvatar({ name }: { name: string }) {
 function AppSidebar() {
   const active = useActivePath();
   const user = useUser();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { setOpenMobile } = useSidebar();
+
+  // The mobile sidebar is a sheet: close it after navigating.
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
 
   const renderItems = (items: readonly (typeof navItems)[number][]) =>
     items.map((item) => (
@@ -154,13 +159,14 @@ function TopBar() {
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 bg-background/80 px-4 backdrop-blur-lg md:px-6">
-      <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
+      <SidebarTrigger className="-ml-1" />
       <Link
         to="/"
         className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight md:hidden"
       >
         <img src="/favicon.svg" alt="" className="size-6" />
-        Kineoir
+        <span className="hidden md:block">Kineoir</span>
+
       </Link>
       <SearchForm
         defaultValue={q}
@@ -189,44 +195,16 @@ function TopBar() {
   );
 }
 
-function BottomNav() {
-  const active = useActivePath();
-  return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
-      {navItems.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          className={cn(
-            "relative flex flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground transition-colors",
-            active === item.to && "text-foreground",
-          )}
-        >
-          {active === item.to && (
-            <motion.span
-              layoutId="nav-mobile"
-              className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
-            />
-          )}
-          <item.icon className="size-5" />
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <TopBar />
-        <main className="mx-auto w-full flex-1 px-4 pt-4 pb-24 md:px-8 lg:px-12 xl:px-16 md:pb-12">
+        <main className="mx-auto w-full flex-1 px-4 pt-4 pb-12 md:px-8 lg:px-12 xl:px-16">
           {children}
         </main>
       </SidebarInset>
-      <BottomNav />
     </SidebarProvider>
   );
 }
