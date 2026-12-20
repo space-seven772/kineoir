@@ -60,22 +60,61 @@ export const contentsQuery = (filter: ContentFilter) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
   });
 
+const fetchContent = (id: string) => unwrap(api.contents({ id }).get());
+const fetchItem = (id: string, itemId: string) =>
+  unwrap(api.contents({ id }).items({ itemId }).get());
+
+export type ContentDetail = Awaited<ReturnType<typeof fetchContent>>;
+export type ContentItem = Awaited<ReturnType<typeof fetchItem>>;
+
 export const contentQuery = (id: string) =>
   queryOptions({
     queryKey: ["content", id],
-    queryFn: () => unwrap(api.contents({ id }).get()),
+    queryFn: () => fetchContent(id),
   });
 
 export const itemQuery = (id: string, itemId: string) =>
   queryOptions({
     queryKey: ["content", id, "item", itemId],
-    queryFn: () => unwrap(api.contents({ id }).items({ itemId }).get()),
+    queryFn: () => fetchItem(id, itemId),
   });
 
 export const interactionsQuery = (id: string) =>
   queryOptions({
     queryKey: ["content", id, "interactions"],
     queryFn: () => unwrap(api.contents({ id }).interactions.get()),
+  });
+
+// `itemId` omitted = comments across every episode/chapter.
+const fetchComments = (id: string, itemId?: string, cursor?: string) =>
+  unwrap(
+    api.contents({ id }).comments.get({ query: { itemId, cursor, limit: 20 } }),
+  );
+
+export type CommentThread = Awaited<
+  ReturnType<typeof fetchComments>
+>["items"][number];
+export type CommentReply = CommentThread["replies"][number];
+
+export const commentsQuery = (id: string, itemId?: string) =>
+  infiniteQueryOptions({
+    queryKey: ["content", id, "comments", itemId ?? "all"],
+    queryFn: ({ pageParam }) => fetchComments(id, itemId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+export const repliesQuery = (commentId: string) =>
+  infiniteQueryOptions({
+    queryKey: ["comment", commentId, "replies"],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api
+          .comments({ id: commentId })
+          .replies.get({ query: { cursor: pageParam, limit: 20 } }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
 export const favoritesQuery = infiniteQueryOptions({

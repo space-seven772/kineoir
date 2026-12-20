@@ -2,20 +2,16 @@ import { Badge } from "@kineoir/ui/components/badge";
 import { Button } from "@kineoir/ui/components/button";
 import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { cn } from "@kineoir/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { HeartIcon, PlayIcon, Share2Icon, StarIcon } from "lucide-react";
-import { toast } from "@kineoir/ui/components/sonner";
+import { CheckIcon, PlayIcon } from "lucide-react";
+import { useState } from "react";
+import { CommentSection } from "@/components/comments";
+import { ContentActions } from "@/components/content-actions";
 import { Cover } from "@/components/content-card";
-import { api } from "@/lib/api";
 import { isReadable, mediaUrl, sectionByType, startLabel } from "@/lib/content";
-import {
-  contentQuery,
-  errorMessage,
-  favoritesQuery,
-  interactionsQuery,
-  unwrap,
-} from "@/lib/query";
+import { contentQuery } from "@/lib/query";
+import { getAllProgress, getHistory, isFinished } from "@/lib/watch";
 
 export const Route = createFileRoute("/content/$id/")({
   loader: ({ context, params }) =>
@@ -32,9 +28,14 @@ export const Route = createFileRoute("/content/$id/")({
 function Detail() {
   const { id } = Route.useParams();
   const { data: content } = useQuery(contentQuery(id));
+  // Read once: local watch history (see lib/watch).
+  const [lastItemId] = useState(() => getHistory(id)?.itemId);
+  const [progress] = useState(getAllProgress);
   if (!content) return null;
   const section = sectionByType(content.type);
   const [first] = content.items;
+  const last = content.items.find((item) => item.id === lastItemId);
+  const start = last ?? first;
 
   return (
     <div className="flex flex-col gap-8">
@@ -83,22 +84,33 @@ function Detail() {
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2 pt-2">
-              {first && (
+              {start && (
                 <Button
                   render={
                     <Link
                       to="/content/$id/$itemId"
-                      params={{ id, itemId: first.id }}
+                      params={{ id, itemId: start.id }}
                     />
                   }
                   nativeButton={false}
                   size="lg"
                 >
                   <PlayIcon data-icon="inline-start" className="fill-current" />
-                  {startLabel(content.type)}
+                  {last
+                    ? `继续${isReadable(content.type) ? "阅读" : "观看"}${content.items.length > 1 ? ` ${last.title}` : ""}`
+                    : startLabel(content.type)}
                 </Button>
               )}
-              <Interactions id={id} title={content.title} />
+              <ContentActions
+                id={id}
+                title={content.title}
+                size="lg"
+                onComment={() =>
+                  document
+                    .getElementById("comments")
+                    ?.scrollIntoView({ behavior: "smooth" })
+                }
+              />
             </div>
           </div>
         </div>
@@ -113,8 +125,11 @@ function Detail() {
             {content.items.map((item) => (
               <Button
                 key={item.id}
-                variant="outline"
-                className="justify-start"
+                variant={item.id === lastItemId ? "secondary" : "outline"}
+                className={cn(
+                  "justify-start",
+                  isFinished(progress[item.id]) && "text-muted-foreground",
+                )}
                 render={
                   <Link
                     to="/content/$id/$itemId"
@@ -124,6 +139,9 @@ function Detail() {
                 nativeButton={false}
               >
                 <span className="truncate">{item.title}</span>
+                {isFinished(progress[item.id]) && (
+                  <CheckIcon data-icon="inline-end" className="ml-auto" />
+                )}
               </Button>
             ))}
           </div>
@@ -131,82 +149,13 @@ function Detail() {
           <p className="text-sm text-muted-foreground">暂未更新</p>
         )}
       </section>
+
+      <CommentSection
+        contentId={id}
+        items={content.items}
+        className="max-w-4xl"
+      />
     </div>
-  );
-}
-
-function Interactions({ id, title }: { id: string; title: string }) {
-  const queryClient = useQueryClient();
-  const { data: state } = useQuery(interactionsQuery(id));
-
-  const save = (next: NonNullable<typeof state>) =>
-    queryClient.setQueryData(interactionsQuery(id).queryKey, next);
-
-  const toggle = useMutation({
-    mutationFn: (kind: "like" | "favorite") => {
-      const endpoint = api.contents({ id })[kind];
-      const on = kind === "like" ? !state?.liked : !state?.favorited;
-      return unwrap(on ? endpoint.put() : endpoint.delete());
-    },
-    onSuccess: (next, kind) => {
-      save(next);
-      if (kind === "favorite")
-        void queryClient.invalidateQueries({
-          queryKey: favoritesQuery.queryKey,
-        });
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
-
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast.success("链接已复制");
-      }
-    } catch {
-      return; // Cancelled by the user.
-    }
-    const { data } = await api
-      .contents({ id })
-      .shares.post({ channel: "link" });
-    if (data) save(data);
-  }
-
-  return (
-    <>
-      <Button
-        size="lg"
-        variant={state?.liked ? "secondary" : "outline"}
-        onClick={() => toggle.mutate("like")}
-        disabled={!state || toggle.isPending}
-      >
-        <HeartIcon
-          data-icon="inline-start"
-          className={cn(state?.liked && "fill-current")}
-        />
-        {state?.likeCount ?? 0}
-      </Button>
-      <Button
-        size="lg"
-        variant={state?.favorited ? "secondary" : "outline"}
-        onClick={() => toggle.mutate("favorite")}
-        disabled={!state || toggle.isPending}
-      >
-        <StarIcon
-          data-icon="inline-start"
-          className={cn(state?.favorited && "fill-current")}
-        />
-        {state?.favorited ? "已收藏" : "收藏"}
-      </Button>
-      <Button size="lg" variant="outline" onClick={share}>
-        <Share2Icon data-icon="inline-start" />
-        {state?.shareCount ?? 0}
-      </Button>
-    </>
   );
 }
 
