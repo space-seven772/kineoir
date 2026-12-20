@@ -1,5 +1,6 @@
 import { Button } from "@kineoir/ui/components/button";
 import { Skeleton } from "@kineoir/ui/components/skeleton";
+import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon, ListIcon } from "lucide-react";
@@ -33,8 +34,15 @@ function Reader() {
   const prev = content.items[index - 1];
   const next = content.items[index + 1];
 
+  const isPlayer = item.type === "video" || item.type === "drama";
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div
+      className={cn(
+        "mx-auto flex w-full flex-col gap-4",
+        !isPlayer && "max-w-4xl",
+      )}
+    >
       <div className="flex flex-col gap-0.5">
         <Link
           to="/content/$id"
@@ -50,13 +58,14 @@ function Reader() {
         <MediaPlayer
           key={item.id}
           src={mediaUrl(item.sourceKey)}
-          className="aspect-video w-full bg-black"
+          ratio={16 / 9}
         />
       )}
       {item.type === "drama" && (
         <MediaPlayer
           key={item.id}
           src={mediaUrl(item.sourceKey)}
+          ratio={9 / 16}
           onEnded={() =>
             next &&
             navigate({
@@ -64,7 +73,6 @@ function Reader() {
               params: { id, itemId: next.id },
             })
           }
-          className="mx-auto aspect-[9/16] max-h-[80svh] w-full max-w-sm bg-black"
         />
       )}
       {item.type === "comic" && (
@@ -82,7 +90,7 @@ function Reader() {
       )}
       {item.type === "novel" && <NovelText sourceKey={item.sourceKey} />}
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="mx-auto grid w-full max-w-4xl grid-cols-3 gap-2">
         <Button
           variant="outline"
           disabled={!prev}

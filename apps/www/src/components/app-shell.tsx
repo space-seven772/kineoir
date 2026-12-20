@@ -222,7 +222,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <TopBar />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-4 pb-24 md:px-6 md:pb-12">
+        <main className="mx-auto w-full flex-1 px-4 pt-4 pb-24 md:px-8 lg:px-12 xl:px-16 md:pb-12">
           {children}
         </main>
       </SidebarInset>
