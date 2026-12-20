@@ -1,5 +1,11 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
+import {
+  QueryClient,
+  infiniteQueryOptions,
+  queryOptions,
+} from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { authClient } from "@/lib/auth";
+import type { ContentType } from "@/lib/content";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,7 +27,78 @@ export async function unwrap<TData>(
   return res.data;
 }
 
-export const healthQuery = queryOptions({
-  queryKey: ["health"],
-  queryFn: () => unwrap(api.health.get()),
+// Resolves to `null` without a session, so the root route can start an anonymous one.
+export const meQuery = queryOptions({
+  queryKey: ["me"],
+  queryFn: async () => {
+    const { data, error } = await authClient.getSession();
+    if (error) throw error;
+    return data?.user ?? null;
+  },
 });
+
+const fetchContents = (type: ContentType, page: number, pageSize: number) =>
+  unwrap(api.contents.get({ query: { type, page, pageSize } }));
+
+export const latestQuery = (type: ContentType, limit: number) =>
+  queryOptions({
+    queryKey: ["contents", type, "latest", limit],
+    queryFn: () => fetchContents(type, 1, limit),
+  });
+
+export const contentsQuery = (type: ContentType) =>
+  infiniteQueryOptions({
+    queryKey: ["contents", type],
+    queryFn: ({ pageParam }) => fetchContents(type, pageParam, 24),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+  });
+
+export const contentQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["content", id],
+    queryFn: () => unwrap(api.contents({ id }).get()),
+  });
+
+export const itemQuery = (id: string, itemId: string) =>
+  queryOptions({
+    queryKey: ["content", id, "item", itemId],
+    queryFn: () => unwrap(api.contents({ id }).items({ itemId }).get()),
+  });
+
+export const interactionsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["content", id, "interactions"],
+    queryFn: () => unwrap(api.contents({ id }).interactions.get()),
+  });
+
+export const favoritesQuery = infiniteQueryOptions({
+  queryKey: ["me", "favorites"],
+  queryFn: ({ pageParam }) =>
+    unwrap(api.me.favorites.get({ query: { cursor: pageParam } })),
+  initialPageParam: undefined as string | undefined,
+  getNextPageParam: (last) => last.nextCursor ?? undefined,
+});
+
+export function safeRedirect(value: unknown) {
+  return typeof value === "string" &&
+    value.startsWith("/") &&
+    !value.startsWith("//")
+    ? value
+    : undefined;
+}
+
+// API errors carry `{ message }` JSON (see apps/api `errors`); fall back for anything else.
+export function errorMessage(error: unknown, fallback = "操作失败，请重试") {
+  const value =
+    error && typeof error === "object" && "value" in error
+      ? error.value
+      : undefined;
+  return value &&
+    typeof value === "object" &&
+    "message" in value &&
+    typeof value.message === "string"
+    ? value.message
+    : fallback;
+}

@@ -58,3 +58,48 @@ export async function listAll(bucket: R2Bucket, prefix: string) {
   } while (cursor);
   return { objects, folders };
 }
+
+// Byte range actually served, for the 206 `Content-Range` header.
+function rangeOf(range: R2Range, size: number) {
+  if ("suffix" in range) {
+    const start = Math.max(size - range.suffix, 0);
+    return { start, end: size - 1 };
+  }
+  const start = range.offset ?? 0;
+  const end =
+    range.length === undefined
+      ? size - 1
+      : Math.min(start + range.length, size) - 1;
+  return { start, end };
+}
+
+/** Streams an R2 object with conditional and `Range` support (so `<video>` can seek); `null` if missing. */
+export async function serveObject(
+  bucket: R2Bucket,
+  key: string,
+  request: Request,
+  cacheControl: string,
+) {
+  const object = await bucket.get(key, {
+    range: request.headers,
+    onlyIf: request.headers,
+  });
+  if (!object) return null;
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("etag", object.httpEtag);
+  headers.set("accept-ranges", "bytes");
+  headers.set("cache-control", cacheControl);
+
+  if (!("body" in object)) return new Response(null, { status: 304, headers });
+
+  if (object.range && request.headers.has("range")) {
+    const { start, end } = rangeOf(object.range, object.size);
+    headers.set("content-range", `bytes ${start}-${end}/${object.size}`);
+    headers.set("content-length", String(end - start + 1));
+    return new Response(object.body, { status: 206, headers });
+  }
+  headers.set("content-length", String(object.size));
+  return new Response(object.body, { headers });
+}

@@ -17,7 +17,9 @@
     "@kineoir/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
+    "better-auth": "1.7.31",
     "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

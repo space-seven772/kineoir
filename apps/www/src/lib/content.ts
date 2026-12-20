@@ -1,0 +1,43 @@
+import {
+  BookImageIcon,
+  BookOpenTextIcon,
+  FilmIcon,
+  TvMinimalPlayIcon,
+} from "lucide-react";
+
+export const sections = [
+  { type: "video", path: "videos", label: "视频", unit: "集", icon: FilmIcon },
+  {
+    type: "comic",
+    path: "comics",
+    label: "漫画",
+    unit: "话",
+    icon: BookImageIcon,
+  },
+  {
+    type: "novel",
+    path: "novels",
+    label: "小说",
+    unit: "章",
+    icon: BookOpenTextIcon,
+  },
+  {
+    type: "drama",
+    path: "dramas",
+    label: "短剧",
+    unit: "集",
+    icon: TvMinimalPlayIcon,
+  },
+] as const;
+
+export type Section = (typeof sections)[number];
+export type ContentType = Section["type"];
+
+export const sectionByType = (type: ContentType) =>
+  sections.find((section) => section.type === type)!;
+export const sectionByPath = (path: string) =>
+  sections.find((section) => section.path === path);
+
+// Public media is streamed by the api Worker, which only serves keys of published content.
+export const mediaUrl = (key: string) =>
+  `/api/media?key=${encodeURIComponent(key)}`;

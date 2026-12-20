@@ -78,6 +78,17 @@ Admin-only endpoints (`admin: true` macro, requires the `admin` role):
 
 Admin list and detail responses include `stats` (`likeCount`, `favoriteCount`, `commentCount`, `shareCount`; detail adds a per-channel `shares` breakdown).
 
+## Public catalogue
+
+Read-only routes used by `apps/www`; no session required and only `published` content is visible (anything else is 404).
+
+| Route                                   | Description                                                                                  |
+| --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/contents`                     | List (`type`, `q`, `page`, `pageSize`) with tags, `itemCount` and `stats`, newest first      |
+| `GET /api/contents/:id`                 | Detail with items (`id`, `title`, `sort`)                                                    |
+| `GET /api/contents/:id/items/:itemId`   | One item with its `sourceKey`; comics also get `pages` (natural-sorted image keys)           |
+| `GET /api/media?key=`                   | Stream (with `Range` support) a published cover, item file or comic page                     |
+
 ## Interactions
 
 Every content type supports likes (点赞), favorites (收藏), shares (转发) and comments (评论). Writes are only accepted on `published` content; removing a like/favorite still works after unpublishing.

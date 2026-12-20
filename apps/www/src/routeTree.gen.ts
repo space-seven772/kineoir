@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ComicsRouteImport } from './routes/comics'
+import { Route as DramasRouteImport } from './routes/dramas'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MeRouteImport } from './routes/me'
+import { Route as NovelsRouteImport } from './routes/novels'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as VideosRouteImport } from './routes/videos'
+import { Route as ContentIdIndexRouteImport } from './routes/content/$id/index'
+import { Route as ContentIdItemIdRouteImport } from './routes/content/$id/$itemId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ComicsRoute = ComicsRouteImport.update({
+  id: '/comics',
+  path: '/comics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DramasRoute = DramasRouteImport.update({
+  id: '/dramas',
+  path: '/dramas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeRoute = MeRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NovelsRoute = NovelsRouteImport.update({
+  id: '/novels',
+  path: '/novels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideosRoute = VideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContentIdIndexRoute = ContentIdIndexRouteImport.update({
+  id: '/content/$id/',
+  path: '/content/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContentIdItemIdRoute = ContentIdItemIdRouteImport.update({
+  id: '/content/$id/$itemId',
+  path: '/content/$id/$itemId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/comics': typeof ComicsRoute
+  '/dramas': typeof DramasRoute
+  '/login': typeof LoginRoute
+  '/me': typeof MeRoute
+  '/novels': typeof NovelsRoute
+  '/register': typeof RegisterRoute
+  '/videos': typeof VideosRoute
+  '/content/$id/$itemId': typeof ContentIdItemIdRoute
+  '/content/$id/': typeof ContentIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/comics': typeof ComicsRoute
+  '/dramas': typeof DramasRoute
+  '/login': typeof LoginRoute
+  '/me': typeof MeRoute
+  '/novels': typeof NovelsRoute
+  '/register': typeof RegisterRoute
+  '/videos': typeof VideosRoute
+  '/content/$id/$itemId': typeof ContentIdItemIdRoute
+  '/content/$id': typeof ContentIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/comics': typeof ComicsRoute
+  '/dramas': typeof DramasRoute
+  '/login': typeof LoginRoute
+  '/me': typeof MeRoute
+  '/novels': typeof NovelsRoute
+  '/register': typeof RegisterRoute
+  '/videos': typeof VideosRoute
+  '/content/$id/$itemId': typeof ContentIdItemIdRoute
+  '/content/$id/': typeof ContentIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/comics'
+    | '/dramas'
+    | '/login'
+    | '/me'
+    | '/novels'
+    | '/register'
+    | '/videos'
+    | '/content/$id/$itemId'
+    | '/content/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/comics'
+    | '/dramas'
+    | '/login'
+    | '/me'
+    | '/novels'
+    | '/register'
+    | '/videos'
+    | '/content/$id/$itemId'
+    | '/content/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/comics'
+    | '/dramas'
+    | '/login'
+    | '/me'
+    | '/novels'
+    | '/register'
+    | '/videos'
+    | '/content/$id/$itemId'
+    | '/content/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ComicsRoute: typeof ComicsRoute
+  DramasRoute: typeof DramasRoute
+  LoginRoute: typeof LoginRoute
+  MeRoute: typeof MeRoute
+  NovelsRoute: typeof NovelsRoute
+  RegisterRoute: typeof RegisterRoute
+  VideosRoute: typeof VideosRoute
+  ContentIdItemIdRoute: typeof ContentIdItemIdRoute
+  ContentIdIndexRoute: typeof ContentIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/comics': {
+      id: '/comics'
+      path: '/comics'
+      fullPath: '/comics'
+      preLoaderRoute: typeof ComicsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dramas': {
+      id: '/dramas'
+      path: '/dramas'
+      fullPath: '/dramas'
+      preLoaderRoute: typeof DramasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/novels': {
+      id: '/novels'
+      path: '/novels'
+      fullPath: '/novels'
+      preLoaderRoute: typeof NovelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/videos': {
+      id: '/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof VideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/content/$id/': {
+      id: '/content/$id/'
+      path: '/content/$id'
+      fullPath: '/content/$id/'
+      preLoaderRoute: typeof ContentIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/content/$id/$itemId': {
+      id: '/content/$id/$itemId'
+      path: '/content/$id/$itemId'
+      fullPath: '/content/$id/$itemId'
+      preLoaderRoute: typeof ContentIdItemIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ComicsRoute: ComicsRoute,
+  DramasRoute: DramasRoute,
+  LoginRoute: LoginRoute,
+  MeRoute: MeRoute,
+  NovelsRoute: NovelsRoute,
+  RegisterRoute: RegisterRoute,
+  VideosRoute: VideosRoute,
+  ContentIdItemIdRoute: ContentIdItemIdRoute,
+  ContentIdIndexRoute: ContentIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

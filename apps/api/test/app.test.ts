@@ -167,6 +167,67 @@ test("storage lists folders and serves byte ranges", async () => {
   expect(await full.text()).toBe("0123456789");
 });
 
+test("public catalogue only exposes published content and its media", async () => {
+  const cookie = await signUp("p-admin@example.com", "admin");
+  for (const key of [
+    "pub/cover.jpg",
+    "pub/c1/2.jpg",
+    "pub/c1/10.jpg",
+    "pub/c10/1.jpg",
+    "pub/draft.jpg",
+  ])
+    await media.put(key, "x");
+  const comic = await read(
+    request("/admin/contents", {
+      ...json({
+        type: "comic",
+        title: "公开漫画",
+        coverKey: "pub/cover.jpg",
+        status: "published",
+      }),
+      cookie,
+    }),
+  );
+  const draft = await read(
+    request("/admin/contents", {
+      ...json({ type: "comic", title: "草稿漫画", coverKey: "pub/draft.jpg" }),
+      cookie,
+    }),
+  );
+  const chapter = await read(
+    request(`/admin/contents/${comic.id}/items`, {
+      ...json({ title: "第1话", sourceKey: "pub/c1" }),
+      cookie,
+    }),
+  );
+
+  const list = await read(request("/contents?type=comic"));
+  expect(list.items.map((item: { id: string }) => item.id)).toEqual([comic.id]);
+  expect(list.items[0]).toMatchObject({
+    itemCount: 1,
+    stats: { likeCount: 0 },
+  });
+  expect((await request(`/contents/${draft.id}`)).status).toBe(404);
+  expect(await read(request(`/contents/${comic.id}`))).toMatchObject({
+    items: [{ id: chapter.id, title: "第1话" }],
+  });
+  expect(
+    await read(request(`/contents/${comic.id}/items/${chapter.id}`)),
+  ).toMatchObject({
+    pages: ["pub/c1/2.jpg", "pub/c1/10.jpg"],
+  });
+
+  const status = (key: string) =>
+    request(`/media?key=${encodeURIComponent(key)}`).then(
+      (response) => response.status,
+    );
+  expect(await status("pub/cover.jpg")).toBe(200);
+  expect(await status("pub/c1/10.jpg")).toBe(200);
+  // Not a page of the `pub/c1` chapter despite the shared prefix, and drafts stay private.
+  expect(await status("pub/c10/1.jpg")).toBe(404);
+  expect(await status("pub/draft.jpg")).toBe(404);
+});
+
 describe("interactions", () => {
   const send = (method: string, path: string, cookie: string, body?: unknown) =>
     request(path, { method, cookie, body: body === undefined ? undefined : JSON.stringify(body) });

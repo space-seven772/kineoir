@@ -59,7 +59,7 @@ const idParams = t.Object({ id: t.String() });
 const itemParams = t.Object({ id: t.String(), itemId: t.String() });
 
 // Fully qualified: drizzle renders columns unqualified in single-table selects, which would bind `id` to content_item.
-const itemCount = sql<number>`(select count(*) from "content_item" where "content_item"."content_id" = "content"."id")`;
+export const itemCount = sql<number>`(select count(*) from "content_item" where "content_item"."content_id" = "content"."id")`;
 
 async function findContent(id: string) {
   const [row] = await db.select().from(content).where(eq(content.id, id));
