@@ -26,6 +26,7 @@ import {
 import { useState } from "react";
 import { ContentGrid } from "@/components/content-card";
 import { useTheme } from "@/components/theme-provider";
+import { WatchHistory } from "@/components/watch-history";
 import { authClient } from "@/lib/auth";
 import { sections, type ContentType } from "@/lib/content";
 import { favoritesQuery, meQuery } from "@/lib/query";
@@ -114,6 +115,8 @@ function Me() {
         )}
       </header>
 
+      <WatchHistory />
+
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-heading text-lg font-semibold">
@@ -125,7 +128,9 @@ function Me() {
             size="sm"
             value={[type]}
             onValueChange={([value]) => {
-              if (value) setType(value as ContentType | "all");
+              if (value === "all") setType("all");
+              const next = sections.find((item) => item.type === value);
+              if (next) setType(next.type);
             }}
           >
             <ToggleGroupItem value="all">全部</ToggleGroupItem>

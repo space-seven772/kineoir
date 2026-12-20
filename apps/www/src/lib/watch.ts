@@ -2,8 +2,21 @@
 // Stored in localStorage so it works for anonymous visitors; every access is guarded because
 // storage can be unavailable (private mode, quota) and playback must keep working regardless.
 
+import type { ContentType } from "@/lib/content";
+
 export type Progress = { time: number; duration: number; at: number };
-type History = { itemId: string; at: number };
+
+// Enough to render the history list without refetching each content.
+export type HistorySnapshot = {
+  type: ContentType;
+  title: string;
+  author: string | null;
+  coverKey: string | null;
+  itemTitle: string;
+  itemCount: number;
+};
+type History = { itemId: string; at: number; snapshot?: HistorySnapshot };
+export type HistoryEntry = Required<History> & { contentId: string };
 
 const PROGRESS_KEY = "kineoir:progress";
 const HISTORY_KEY = "kineoir:history";
@@ -60,10 +73,37 @@ export function resumeTime(itemId: string) {
 export const getHistory = (contentId: string): History | undefined =>
   read<History>(HISTORY_KEY)[contentId];
 
-export function saveHistory(contentId: string, itemId: string) {
+export function saveHistory(
+  contentId: string,
+  itemId: string,
+  snapshot?: HistorySnapshot,
+) {
   const map = read<History>(HISTORY_KEY);
-  map[contentId] = { itemId, at: Date.now() };
+  map[contentId] = {
+    itemId,
+    at: Date.now(),
+    snapshot: snapshot ?? map[contentId]?.snapshot,
+  };
   write(HISTORY_KEY, map);
+}
+
+/** Most recent first; entries saved before snapshots existed are skipped. */
+export const getHistoryList = (): HistoryEntry[] =>
+  Object.entries(read<History>(HISTORY_KEY))
+    .filter(
+      (entry): entry is [string, Required<History>] => !!entry[1].snapshot,
+    )
+    .map(([contentId, entry]) => ({ ...entry, contentId }))
+    .toSorted((a, b) => b.at - a.at);
+
+export function removeHistory(contentId: string) {
+  const map = read<History>(HISTORY_KEY);
+  delete map[contentId];
+  write(HISTORY_KEY, map);
+}
+
+export function clearHistory() {
+  write(HISTORY_KEY, {});
 }
 
 type PlayerPrefs = {

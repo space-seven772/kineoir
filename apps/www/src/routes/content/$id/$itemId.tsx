@@ -65,7 +65,22 @@ function Reader() {
   const { data: content } = useQuery(contentQuery(id));
   const { data: item } = useQuery(itemQuery(id, itemId));
 
-  useEffect(() => saveHistory(id, itemId), [id, itemId]);
+  useEffect(() => {
+    saveHistory(
+      id,
+      itemId,
+      content && item
+        ? {
+            type: content.type,
+            title: content.title,
+            author: content.author,
+            coverKey: content.coverKey,
+            itemTitle: item.title,
+            itemCount: content.items.length,
+          }
+        : undefined,
+    );
+  }, [id, itemId, content, item]);
   useEffect(() => {
     const previous = document.title;
     if (content && item)
