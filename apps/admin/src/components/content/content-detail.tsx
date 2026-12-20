@@ -58,6 +58,7 @@ import { useState } from "react";
 import { toast } from "@kineoir/ui/components/sonner";
 import { ImageFolderPreview, MediaPreview } from "@/components/storage/media-preview";
 import { R2PickerDialog } from "@/components/storage/r2-picker-dialog";
+import { ContentInteractions } from "@/components/comments/content-interactions";
 import { IconAction } from "@/components/icon-action";
 import { api } from "@/lib/api";
 import {
@@ -281,6 +282,8 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
           )}
         </CardContent>
       </Card>
+
+      <ContentInteractions type={type} id={id} stats={data.stats} />
 
       <ContentFormDialog
         type={type}

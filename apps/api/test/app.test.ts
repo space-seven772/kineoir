@@ -1,9 +1,12 @@
-import { expect, mock, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { join } from "node:path";
 import { createD1, createR2 } from "./fakes";
 
 const d1 = createD1(join(import.meta.dir, "../drizzle"));
 const media = createR2();
+// Rate limiter stand-in: keys in `denied` are over the limit.
+const denied = new Set<string>();
+const limiter = { limit: async ({ key }: { key: string }) => ({ success: !denied.has(key) }) };
 
 await mock.module("cloudflare:workers", () => ({
   env: {
@@ -11,6 +14,8 @@ await mock.module("cloudflare:workers", () => ({
     BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
     DB: d1.binding,
     MEDIA: media,
+    INTERACTION_LIMITER: limiter,
+    COMMENT_LIMITER: limiter,
   },
 }));
 
@@ -160,4 +165,168 @@ test("storage lists folders and serves byte ranges", async () => {
   const full = await request("/admin/storage/file?key=videos/v/01.mp4", { cookie });
   expect(full.headers.get("content-type")).toBe("video/mp4");
   expect(await full.text()).toBe("0123456789");
+});
+
+describe("interactions", () => {
+  const send = (method: string, path: string, cookie: string, body?: unknown) =>
+    request(path, { method, cookie, body: body === undefined ? undefined : JSON.stringify(body) });
+
+  async function published(admin: string, title: string, status = "published") {
+    return read(request("/admin/contents", { ...json({ type: "drama", title, status }), cookie: admin }));
+  }
+
+  test("likes and favorites are idempotent under concurrent requests", async () => {
+    const admin = await signUp("i-admin@example.com", "admin");
+    const alice = await signUp("i-alice@example.com");
+    const bob = await signUp("i-bob@example.com");
+    const drama = await published(admin, "互动短剧");
+
+    const likes = await Promise.all(Array.from({ length: 5 }, () => send("PUT", `/contents/${drama.id}/like`, alice)));
+    expect(likes.every((response) => response.status === 200)).toBe(true);
+    expect(await read(send("PUT", `/contents/${drama.id}/like`, bob))).toMatchObject({ likeCount: 2, liked: true });
+    await Promise.all([send("DELETE", `/contents/${drama.id}/like`, bob), send("DELETE", `/contents/${drama.id}/like`, bob)]);
+    expect(await read(request(`/contents/${drama.id}/interactions`, { cookie: bob }))).toMatchObject({
+      likeCount: 1,
+      liked: false,
+    });
+
+    await send("PUT", `/contents/${drama.id}/favorite`, alice);
+    const favorites = await read(request("/me/favorites", { cookie: alice }));
+    expect(favorites).toMatchObject({ items: [{ id: drama.id, title: "互动短剧" }], nextCursor: null });
+    // Public read without a session.
+    expect(await read(request(`/contents/${drama.id}/interactions`))).toMatchObject({
+      likeCount: 1,
+      favoriteCount: 1,
+      liked: false,
+    });
+
+    // Unpublished content can't gain interactions, but existing ones can still be removed.
+    await send("PATCH", `/admin/contents/${drama.id}`, admin, { status: "archived" });
+    expect((await send("PUT", `/contents/${drama.id}/like`, bob)).status).toBe(404);
+    expect(await read(send("DELETE", `/contents/${drama.id}/favorite`, alice))).toMatchObject({ favoriteCount: 0 });
+
+    // Deleting a user cascades their likes and the trigger keeps the counter exact.
+    d1.sqlite.query("DELETE FROM user WHERE email = ?").run("i-alice@example.com");
+    expect((await read(request(`/admin/contents/${drama.id}`, { cookie: admin }))).stats).toMatchObject({ likeCount: 0 });
+  });
+
+  test("shares are counted per channel and rate limited", async () => {
+    const admin = await signUp("s-admin@example.com", "admin");
+    const user = await signUp("s-user@example.com");
+    const drama = await published(admin, "分享短剧");
+    await send("POST", `/contents/${drama.id}/shares`, user, { channel: "wechat" });
+    expect(await read(send("POST", `/contents/${drama.id}/shares`, user, {}))).toMatchObject({ shareCount: 2 });
+
+    const { id: userId } = await read(request("/me", { cookie: user }));
+    denied.add(userId);
+    const limited = await send("POST", `/contents/${drama.id}/shares`, user, {});
+    denied.delete(userId);
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ message: "操作太频繁，请稍后再试" });
+
+    const detail = await read(request(`/admin/contents/${drama.id}`, { cookie: admin }));
+    expect(detail.stats.shareCount).toBe(2);
+    expect(detail.stats.shares).toEqual(
+      expect.arrayContaining([
+        { channel: "wechat", count: 1 },
+        { channel: "link", count: 1 },
+      ]),
+    );
+    const list = await read(request("/admin/contents?type=drama&q=分享", { cookie: admin }));
+    expect(list.items[0].stats).toEqual({ likeCount: 0, favoriteCount: 0, commentCount: 0, shareCount: 2 });
+  });
+
+  test("comments: threads, author delete, moderation and counters", async () => {
+    const admin = await signUp("c-admin@example.com", "admin");
+    const alice = await signUp("c-alice@example.com");
+    const bob = await signUp("c-bob@example.com");
+    const drama = await published(admin, "评论短剧");
+    const commentCount = async () =>
+      (await read(request(`/contents/${drama.id}/interactions`))).commentCount as number;
+
+    const top = await read(send("POST", `/contents/${drama.id}/comments`, alice, { body: "  好看  " }));
+    expect(top).toMatchObject({ body: "好看", parentId: null, mine: true, user: { name: "c-alice@example.com" } });
+    const reply = await read(send("POST", `/contents/${drama.id}/comments`, bob, { body: "同意", parentId: top.id }));
+    // Replying to a reply is flattened onto the thread and names the replied-to user.
+    const nested = await read(send("POST", `/contents/${drama.id}/comments`, alice, { body: "谢谢", parentId: reply.id }));
+    expect(nested).toMatchObject({ parentId: top.id, replyTo: { name: "c-bob@example.com" } });
+    expect(await commentCount()).toBe(3);
+
+    const listed = await read(request(`/contents/${drama.id}/comments`, { cookie: bob }));
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]).toMatchObject({ id: top.id, replyCount: 2, mine: false });
+    expect(listed.items[0].replies.map((r: { body: string }) => r.body)).toEqual(["同意", "谢谢"]);
+
+    const firstPage = await read(request(`/comments/${top.id}/replies?limit=1`));
+    expect(firstPage.items.map((r: { id: string }) => r.id)).toEqual([reply.id]);
+    const secondPage = await read(request(`/comments/${top.id}/replies?limit=1&cursor=${firstPage.nextCursor}`));
+    expect(secondPage).toMatchObject({ items: [{ id: nested.id }], nextCursor: null });
+
+    // Only the author can delete; deleting twice doesn't double count.
+    expect((await send("DELETE", `/comments/${top.id}`, bob)).status).toBe(404);
+    await Promise.all([send("DELETE", `/comments/${top.id}`, alice), send("DELETE", `/comments/${top.id}`, alice)]);
+    expect(await commentCount()).toBe(2);
+    const placeholder = (await read(request(`/contents/${drama.id}/comments`))).items[0];
+    expect(placeholder).toMatchObject({ id: top.id, status: "deleted", body: null, user: null });
+    expect((await send("POST", `/contents/${drama.id}/comments`, bob, { body: "x", parentId: top.id })).status).toBe(404);
+
+    // Admin hide/show adjusts counters once per transition.
+    const hide = () => send("PATCH", `/admin/comments/${reply.id}`, admin, { status: "hidden" });
+    await Promise.all([hide(), hide()]);
+    expect(await commentCount()).toBe(1);
+    expect((await read(request(`/contents/${drama.id}/comments`))).items[0].replyCount).toBe(1);
+    await send("PATCH", `/admin/comments/${reply.id}`, admin, { status: "visible" });
+    expect(await commentCount()).toBe(2);
+    expect((await send("PATCH", `/admin/comments/${top.id}`, admin, { status: "visible" })).status).toBe(404);
+
+    const moderation = await read(request(`/admin/comments?contentId=${drama.id}&status=visible`, { cookie: admin }));
+    expect(moderation).toMatchObject({ total: 2 });
+    expect(moderation.items[0]).toMatchObject({ content: { title: "评论短剧" }, user: { email: "c-alice@example.com" } });
+
+    // Hard delete removes the thread; recount agrees with the trigger-maintained counters.
+    expect((await send("DELETE", `/admin/comments/${top.id}`, admin)).status).toBe(200);
+    expect(await commentCount()).toBe(0);
+    const recounted = await read(send("POST", `/admin/contents/${drama.id}/stats/recount`, admin));
+    expect(recounted).toMatchObject({ commentCount: 0 });
+  });
+
+  test("comment validation: anonymous users, rate limit, items and drafts", async () => {
+    const admin = await signUp("v-admin@example.com", "admin");
+    const user = await signUp("v-user@example.com");
+    const drama = await published(admin, "校验短剧");
+    const draft = await published(admin, "草稿短剧", "draft");
+    const item = await read(
+      request(`/admin/contents/${drama.id}/items`, { ...json({ title: "第1集", sourceKey: "a.mp4" }), cookie: admin }),
+    );
+
+    const anonymous = await request("/auth/sign-in/anonymous", { method: "POST" });
+    const guest = anonymous.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
+    expect((await send("POST", `/contents/${drama.id}/comments`, guest, { body: "hi" })).status).toBe(403);
+    expect((await send("PUT", `/contents/${drama.id}/like`, guest)).status).toBe(200);
+
+    expect((await send("POST", `/contents/${draft.id}/comments`, user, { body: "hi" })).status).toBe(404);
+    expect((await send("POST", `/contents/${drama.id}/comments`, user, { body: "   " })).status).toBe(400);
+    expect((await send("POST", `/contents/${drama.id}/comments`, user, { body: "hi", itemId: "nope" })).status).toBe(404);
+    const onItem = await read(send("POST", `/contents/${drama.id}/comments`, user, { body: "第一集好看", itemId: item.id }));
+    expect(onItem.itemId).toBe(item.id);
+    expect((await read(request(`/contents/${drama.id}/comments?itemId=${item.id}`))).items).toHaveLength(1);
+
+    // Linking the anonymous account keeps its likes.
+    const linked = await request("/auth/sign-up/email", {
+      method: "POST",
+      cookie: guest,
+      body: JSON.stringify({ email: "v-linked@example.com", password: "password1234", name: "linked" }),
+    });
+    expect(linked.status).toBe(200);
+    const account = linked.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
+    expect(await read(request(`/contents/${drama.id}/interactions`, { cookie: account }))).toMatchObject({
+      likeCount: 1,
+      liked: true,
+    });
+
+    const { id: userId } = await read(request("/me", { cookie: user }));
+    denied.add(userId);
+    expect((await send("POST", `/contents/${drama.id}/comments`, user, { body: "spam" })).status).toBe(429);
+    denied.delete(userId);
+  });
 });

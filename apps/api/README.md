@@ -29,7 +29,7 @@ src/
   app.ts        Elysia app: CORS, OpenAPI, auth, modules
   auth/         Better Auth instance + Elysia plugin (`auth: true` macro)
   db/           Drizzle client and schema
-  lib/          Shared helpers (R2 listing, media kinds)
+  lib/          Shared helpers (R2 listing, media kinds, interactions)
   modules/      Feature modules (one Elysia plugin each)
 ```
 
@@ -71,6 +71,34 @@ Admin-only endpoints (`admin: true` macro, requires the `admin` role):
 | `POST /api/admin/contents/:id/items/import`            | Create items from every matching file (comics: sub-folder) under an R2 prefix, natural-sorted; already attached keys are skipped |
 | `PUT /api/admin/contents/:id/items/order`              | Reorder items (`{ ids }`)                                                    |
 | `PATCH/DELETE /api/admin/contents/:id/items/:itemId`   | Update / delete an item                                                      |
+| `POST /api/admin/contents/:id/stats/recount`           | Recompute the interaction counters from source rows (repair tool)           |
+| `GET /api/admin/comments`                              | Moderation list (`contentId`, `type`, `status`, `q`, `userId`, `page`, `pageSize`) |
+| `PATCH /api/admin/comments/:id`                        | Hide / restore (`{ status: "visible" \| "hidden" }`)                         |
+| `DELETE /api/admin/comments/:id`                       | Hard delete (a top-level comment takes its replies with it)                  |
+
+Admin list and detail responses include `stats` (`likeCount`, `favoriteCount`, `commentCount`, `shareCount`; detail adds a per-channel `shares` breakdown).
+
+## Interactions
+
+Every content type supports likes (点赞), favorites (收藏), shares (转发) and comments (评论). Writes are only accepted on `published` content; removing a like/favorite still works after unpublishing.
+
+| Route                                        | Auth          | Description                                                                 |
+| -------------------------------------------- | ------------- | --------------------------------------------------------------------------- |
+| `GET /api/contents/:id/interactions`         | optional      | Counters, plus `liked` / `favorited` for the signed-in viewer               |
+| `PUT/DELETE /api/contents/:id/like`          | session       | Like / unlike (idempotent; returns the new state and counters)              |
+| `PUT/DELETE /api/contents/:id/favorite`      | session       | Favorite / unfavorite (idempotent)                                          |
+| `POST /api/contents/:id/shares`              | session       | Record a share (`{ channel?: link\|wechat\|weibo\|qq\|other }`)            |
+| `GET /api/contents/:id/comments`             | optional      | Top-level comments, newest first (`itemId`, `cursor`, `limit`) with a 3-reply preview |
+| `GET /api/comments/:id/replies`              | optional      | Replies, oldest first (`cursor`, `limit`)                                   |
+| `POST /api/contents/:id/comments`            | registered    | Comment or reply (`{ body, parentId?, itemId? }`); anonymous users get 403  |
+| `DELETE /api/comments/:id`                   | author        | Soft delete (shown as a placeholder while it still has replies)             |
+| `GET /api/me/favorites`                      | session       | The viewer's favorites (`type`, `cursor`, `limit`)                          |
+
+Threads are two levels deep: replying to a reply attaches to its top-level comment and records `replyTo`. Lists use keyset cursors (`nextCursor`), so concurrent inserts never shift pages. When an anonymous user signs up, their likes/favorites/shares move to the new account.
+
+Concurrency: likes/favorites use a composite primary key with `INSERT … SELECT … WHERE published ON CONFLICT DO NOTHING`, so double clicks and parallel requests stay idempotent. Counters in `content_stats` are maintained by SQLite triggers (`drizzle/0006_interaction_triggers.sql`) inside the same D1 transaction as the write, so they never drift — including on cascades such as a user deletion. drizzle-kit does not track triggers: if a future migration recreates one of these tables, re-create its triggers in that migration (or run the recount endpoint). Anti-spam uses the [Workers Rate Limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) bindings `INTERACTION_LIMITER` (60/min per user) and `COMMENT_LIMITER` (10/min per user); limits are per-location, so treat them as abuse protection rather than exact quotas.
+
+Remember `bun run db:migrate:remote` before deploying.
 
 Locally `wrangler dev` simulates the bucket; seed it from the admin's 资源存储 page or with `wrangler r2 object put kineoir-media/<key> --file <path> --local`.
 

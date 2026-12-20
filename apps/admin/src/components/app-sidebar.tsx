@@ -9,7 +9,12 @@ import {
   SidebarRail,
 } from "@kineoir/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
-import { DatabaseIcon, LayoutDashboardIcon, ShieldIcon } from "lucide-react";
+import {
+  DatabaseIcon,
+  LayoutDashboardIcon,
+  MessageSquareIcon,
+  ShieldIcon,
+} from "lucide-react";
 import { NavMain, type NavItem } from "@/components/nav-main";
 import { NavUser, type NavUserProps } from "@/components/nav-user";
 import { contentTypeMeta } from "@/lib/content";
@@ -24,6 +29,10 @@ const navContent: NavItem[] = Object.values(contentTypeMeta).map((meta) => ({
   to: meta.path,
   icon: <meta.icon />,
 }));
+
+const navInteractions: NavItem[] = [
+  { title: "评论管理", to: "/comments", icon: <MessageSquareIcon /> },
+];
 
 const navResources: NavItem[] = [
   { title: "资源存储", to: "/storage", icon: <DatabaseIcon /> },
@@ -53,6 +62,7 @@ export function AppSidebar({
       <SidebarContent>
         <NavMain label="导航" items={navMain} />
         <NavMain label="内容管理" items={navContent} />
+        <NavMain label="互动" items={navInteractions} />
         <NavMain label="资源" items={navResources} />
       </SidebarContent>
       <SidebarFooter>

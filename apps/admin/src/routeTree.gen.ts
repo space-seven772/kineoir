@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppCommentsRouteImport } from './routes/_app/comments'
 import { Route as AppStorageRouteImport } from './routes/_app/storage'
 import { Route as AppComicsIndexRouteImport } from './routes/_app/comics/index'
 import { Route as AppComicsIdRouteImport } from './routes/_app/comics/$id'
@@ -34,6 +35,11 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCommentsRoute = AppCommentsRouteImport.update({
+  id: '/comments',
+  path: '/comments',
   getParentRoute: () => AppRoute,
 } as any)
 const AppStorageRoute = AppStorageRouteImport.update({
@@ -85,6 +91,7 @@ const AppVideosIdRoute = AppVideosIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/comments': typeof AppCommentsRoute
   '/storage': typeof AppStorageRoute
   '/comics/$id': typeof AppComicsIdRoute
   '/dramas/$id': typeof AppDramasIdRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/comments': typeof AppCommentsRoute
   '/storage': typeof AppStorageRoute
   '/': typeof AppIndexRoute
   '/comics/$id': typeof AppComicsIdRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/comments': typeof AppCommentsRoute
   '/_app/storage': typeof AppStorageRoute
   '/_app/': typeof AppIndexRoute
   '/_app/comics/$id': typeof AppComicsIdRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/comments'
     | '/storage'
     | '/comics/$id'
     | '/dramas/$id'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/comments'
     | '/storage'
     | '/'
     | '/comics/$id'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/comments'
     | '/_app/storage'
     | '/_app/'
     | '/_app/comics/$id'
@@ -192,6 +204,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/comments': {
+      id: '/_app/comments'
+      path: '/comments'
+      fullPath: '/comments'
+      preLoaderRoute: typeof AppCommentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/storage': {
@@ -261,6 +280,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppCommentsRoute: typeof AppCommentsRoute
   AppStorageRoute: typeof AppStorageRoute
   AppIndexRoute: typeof AppIndexRoute
   AppComicsIdRoute: typeof AppComicsIdRoute
@@ -274,6 +294,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCommentsRoute: AppCommentsRoute,
   AppStorageRoute: AppStorageRoute,
   AppIndexRoute: AppIndexRoute,
   AppComicsIdRoute: AppComicsIdRoute,

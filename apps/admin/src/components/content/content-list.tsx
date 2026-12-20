@@ -72,10 +72,13 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  HeartIcon,
+  MessageSquareIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
+  StarIcon,
   TagsIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -274,6 +277,7 @@ export function ContentList({
                 <TableHead>标题</TableHead>
                 <TableHead className="hidden lg:table-cell">标签</TableHead>
                 <TableHead className="w-24">{meta.item}</TableHead>
+                <TableHead className="hidden w-40 xl:table-cell">互动</TableHead>
                 <TableHead className="w-24">状态</TableHead>
                 <TableHead className="hidden w-44 md:table-cell">更新时间</TableHead>
                 <TableHead className="w-12" />
@@ -319,6 +323,22 @@ export function ContentList({
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {row.itemCount} {meta.unit}
+                  </TableCell>
+                  <TableCell className="hidden xl:table-cell">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                      <span className="flex items-center gap-1" title="点赞">
+                        <HeartIcon className="size-3.5" />
+                        {row.stats.likeCount}
+                      </span>
+                      <span className="flex items-center gap-1" title="收藏">
+                        <StarIcon className="size-3.5" />
+                        {row.stats.favoriteCount}
+                      </span>
+                      <span className="flex items-center gap-1" title="评论">
+                        <MessageSquareIcon className="size-3.5" />
+                        {row.stats.commentCount}
+                      </span>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant={contentStatusMeta[row.status].variant}>

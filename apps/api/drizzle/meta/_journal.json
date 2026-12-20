@@ -36,6 +36,20 @@
       "when": 1797703254679,
       "tag": "0004_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797783196123,
+      "tag": "0005_interactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797783196387,
+      "tag": "0006_interaction_triggers",
+      "breakpoints": true
     }
   ]
 }

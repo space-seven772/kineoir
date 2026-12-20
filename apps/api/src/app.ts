@@ -4,9 +4,11 @@ import { env } from "cloudflare:workers";
 import { Elysia } from "elysia";
 import { CloudflareAdapter } from "elysia/adapter/cloudflare-worker";
 import { parseOrigins } from "./auth";
-import { auth } from "./auth/mount";
+import { auth, authHandler } from "./auth/mount";
 import { contents } from "./modules/contents";
+import { comments } from "./modules/comments";
 import { health } from "./modules/health";
+import { interactions } from "./modules/interactions";
 import { storage } from "./modules/storage";
 import { tags } from "./modules/tags";
 
@@ -21,11 +23,14 @@ export const app = new Elysia({ adapter: CloudflareAdapter, prefix: "/api" })
     }),
   )
   .use(openapi())
+  .use(authHandler)
   .use(auth)
   .use(health)
   .use(storage)
   .use(contents)
   .use(tags)
+  .use(comments)
+  .use(interactions)
   .get("/me", ({ user }) => user, { auth: true });
 
 export type App = typeof app;

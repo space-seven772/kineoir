@@ -14,12 +14,18 @@ import { Elysia, t } from "elysia";
 import { auth } from "../../auth/mount";
 import { db } from "../../db";
 import {
+  comment,
   content,
+  contentFavorite,
   contentItem,
+  contentLike,
+  contentShare,
+  contentStats,
   contentStatuses,
   contentTag,
   contentTypes,
 } from "../../db/schema";
+import { recountStats, statsFields } from "../../lib/interactions";
 import {
   displayName,
   isKind,
@@ -60,6 +66,22 @@ async function findContent(id: string) {
   return row;
 }
 
+async function interactionStats(id: string) {
+  const [[stats], shares] = await db.batch([
+    db
+      .select(statsFields)
+      .from(content)
+      .leftJoin(contentStats, eq(contentStats.contentId, content.id))
+      .where(eq(content.id, id)),
+    db
+      .select({ channel: contentShare.channel, count: count() })
+      .from(contentShare)
+      .where(eq(contentShare.contentId, id))
+      .groupBy(contentShare.channel),
+  ]);
+  return { ...stats!, shares };
+}
+
 async function nextSort(contentId: string) {
   const [row] = await db
     .select({ value: max(contentItem.sort) })
@@ -89,8 +111,13 @@ export const contents = new Elysia({
       );
       const [items, [total]] = await Promise.all([
         db
-          .select({ ...getTableColumns(content), itemCount })
+          .select({
+            ...getTableColumns(content),
+            itemCount,
+            stats: statsFields,
+          })
           .from(content)
+          .leftJoin(contentStats, eq(contentStats.contentId, content.id))
           .where(where)
           .orderBy(desc(content.updatedAt))
           .limit(pageSize)
@@ -143,7 +170,7 @@ export const contents = new Elysia({
         .from(contentItem)
         .where(eq(contentItem.contentId, id))
         .orderBy(asc(contentItem.sort));
-      return { ...row!, items };
+      return { ...row!, items, stats: await interactionStats(id) };
     },
     { params: idParams },
   )
@@ -169,12 +196,27 @@ export const contents = new Elysia({
     "/:id",
     async ({ params: { id }, status }) => {
       // Children first: don't rely on D1 enforcing the cascade.
-      const [, , deleted] = await db.batch([
+      const results = await db.batch([
+        db.delete(comment).where(eq(comment.contentId, id)),
+        db.delete(contentLike).where(eq(contentLike.contentId, id)),
+        db.delete(contentFavorite).where(eq(contentFavorite.contentId, id)),
+        db.delete(contentShare).where(eq(contentShare.contentId, id)),
+        db.delete(contentStats).where(eq(contentStats.contentId, id)),
         db.delete(contentItem).where(eq(contentItem.contentId, id)),
         db.delete(contentTag).where(eq(contentTag.contentId, id)),
         db.delete(content).where(eq(content.id, id)).returning(),
       ]);
-      return deleted.length ? { id } : status(404, "Not Found");
+      return results[7].length ? { id } : status(404, "Not Found");
+    },
+    { params: idParams },
+  )
+  // Rebuilds the counters from the source rows (a repair tool; triggers normally keep them exact).
+  .post(
+    "/:id/stats/recount",
+    async ({ params: { id }, status }) => {
+      if (!(await findContent(id))) return status(404, "Not Found");
+      await recountStats(id);
+      return interactionStats(id);
     },
     { params: idParams },
   )
@@ -281,9 +323,7 @@ export const contents = new Elysia({
         db
           .update(contentItem)
           .set(body)
-          .where(
-            and(eq(contentItem.id, itemId), eq(contentItem.contentId, id)),
-          )
+          .where(and(eq(contentItem.id, itemId), eq(contentItem.contentId, id)))
           .returning(),
         touch(id),
       ]);
@@ -297,9 +337,7 @@ export const contents = new Elysia({
       const [deleted] = await db.batch([
         db
           .delete(contentItem)
-          .where(
-            and(eq(contentItem.id, itemId), eq(contentItem.contentId, id)),
-          )
+          .where(and(eq(contentItem.id, itemId), eq(contentItem.contentId, id)))
           .returning(),
         touch(id),
       ]);

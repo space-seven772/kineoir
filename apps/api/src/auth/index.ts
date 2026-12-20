@@ -5,6 +5,7 @@ import { anonymous } from "better-auth/plugins/anonymous";
 import { env } from "cloudflare:workers";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { transferInteractions } from "../lib/interactions";
 
 export const parseOrigins = (value: string | undefined) =>
   (value ?? "")
@@ -19,5 +20,11 @@ export const betterAuthInstance = betterAuth({
   trustedOrigins: parseOrigins(env.CORS_ORIGINS),
   database: drizzleAdapter(db, { provider: "sqlite", schema }),
   emailAndPassword: { enabled: true },
-  plugins: [anonymous(), admin()],
+  plugins: [
+    anonymous({
+      onLinkAccount: ({ anonymousUser, newUser }) =>
+        transferInteractions(anonymousUser.user.id, newUser.user.id),
+    }),
+    admin(),
+  ],
 });
