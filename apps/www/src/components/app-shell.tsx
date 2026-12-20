@@ -154,7 +154,6 @@ function AppSidebar() {
 }
 
 function TopBar() {
-  const user = useUser();
   const { q } = useSearch({ strict: false });
 
   return (
@@ -183,13 +182,6 @@ function TopBar() {
         >
           <SearchIcon />
         </Button>
-        {user ? (
-          <Link to="/me" aria-label="我的">
-            <UserAvatar name={user.name} />
-          </Link>
-        ) : (
-          <AuthButtons />
-        )}
       </div>
     </header>
   );
