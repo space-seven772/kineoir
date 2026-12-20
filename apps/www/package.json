@@ -19,6 +19,7 @@
     "@tanstack/react-router": "^1.171.0",
     "@videojs/react": "10.10.0",
     "better-auth": "1.7.31",
+    "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",
