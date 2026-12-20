@@ -23,7 +23,7 @@ import { api } from "@/lib/api";
 import { formatCount } from "@/lib/content";
 import {
   errorMessage,
-  favoritesQuery,
+  favoritesKey,
   interactionsQuery,
   unwrap,
 } from "@/lib/query";
@@ -83,7 +83,7 @@ export function ContentActions({
       if (kind === "favorite") {
         toast.success(next.favorited ? "已加入收藏" : "已取消收藏");
         void queryClient.invalidateQueries({
-          queryKey: favoritesQuery.queryKey,
+          queryKey: favoritesKey,
         });
       }
     },

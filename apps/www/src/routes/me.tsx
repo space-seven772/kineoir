@@ -1,13 +1,11 @@
-import { Avatar, AvatarFallback } from "@kineoir/ui/components/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@kineoir/ui/components/avatar";
 import { Badge } from "@kineoir/ui/components/badge";
 import { Button } from "@kineoir/ui/components/button";
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@kineoir/ui/components/card";
+import { Card, CardContent } from "@kineoir/ui/components/card";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -18,10 +16,18 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import {
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  StarIcon,
+  SunIcon,
+} from "lucide-react";
+import { useState } from "react";
 import { ContentGrid } from "@/components/content-card";
 import { useTheme } from "@/components/theme-provider";
 import { authClient } from "@/lib/auth";
+import { sections, type ContentType } from "@/lib/content";
 import { favoritesQuery, meQuery } from "@/lib/query";
 
 export const Route = createFileRoute("/me")({
@@ -34,12 +40,20 @@ const themes = [
   { value: "system", label: "系统", icon: MonitorIcon },
 ] as const;
 
+const joinedFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "long" });
+
 function Me() {
   const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
   const { data: user } = useQuery(meQuery);
-  const favorites = useInfiniteQuery({ ...favoritesQuery, enabled: !!user });
+  const [type, setType] = useState<ContentType | "all">("all");
+  const filter = type === "all" ? undefined : type;
+  const favorites = useInfiniteQuery({
+    ...favoritesQuery(filter),
+    enabled: !!user,
+  });
   const guest = !user || user.isAnonymous;
+  const sectionLabel = sections.find((item) => item.type === filter)?.label;
 
   // Back to a fresh anonymous session, like a first visit.
   async function signOut() {
@@ -49,81 +63,133 @@ function Me() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader className="flex items-center gap-3">
-          <Avatar className="size-12">
-            <AvatarFallback>
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <Avatar className="size-16">
+            {!guest && user.image && (
+              <AvatarImage src={user.image} alt={user.name} />
+            )}
+            <AvatarFallback className="text-xl">
               {guest ? "游" : user.name.slice(0, 1).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle className="flex items-center gap-2">
-              <span className="truncate">{guest ? "游客" : user.name}</span>
-              <Badge variant="secondary">{guest ? "未登录" : "已登录"}</Badge>
-            </CardTitle>
-            <CardDescription>
-              {guest ? "登录后可评论，收藏会同步到账号" : "欢迎回来"}
-            </CardDescription>
-          </div>
-          <CardAction className="flex gap-2">
-            {guest ? (
-              <>
-                <Button
-                  variant="outline"
-                  render={<Link to="/register" />}
-                  nativeButton={false}
-                >
-                  注册
-                </Button>
-                <Button render={<Link to="/login" />} nativeButton={false}>
-                  登录
-                </Button>
-              </>
-            ) : (
-              <Button variant="outline" onClick={signOut}>
-                <LogOutIcon data-icon="inline-start" />
-                退出
-              </Button>
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="truncate font-heading text-2xl font-semibold">
+                {guest ? "游客" : user.name}
+              </h1>
+              <Badge variant={guest ? "outline" : "secondary"}>
+                {guest ? "未登录" : "已登录"}
+              </Badge>
+            </div>
+            <p className="truncate text-sm text-muted-foreground">
+              {guest ? "登录后可发表评论，收藏会同步到账号" : user.email}
+            </p>
+            {!guest && (
+              <p className="text-xs text-muted-foreground">
+                {joinedFormat.format(new Date(user.createdAt))} 加入
+              </p>
             )}
-          </CardAction>
-        </CardHeader>
-      </Card>
-
-      <section className="flex items-center justify-between gap-4">
-        <h2 className="font-heading text-lg font-semibold">外观</h2>
-        <ToggleGroup
-          variant="outline"
-          value={[theme]}
-          onValueChange={([value]) => {
-            const next = themes.find((item) => item.value === value);
-            if (next) setTheme(next.value);
-          }}
-        >
-          {themes.map((item) => (
-            <ToggleGroupItem
-              key={item.value}
-              value={item.value}
-              aria-label={item.label}
+          </div>
+        </div>
+        {guest && (
+          <div className="flex gap-2 sm:shrink-0">
+            <Button
+              variant="outline"
+              className="flex-1 sm:flex-none"
+              render={<Link to="/register" />}
+              nativeButton={false}
             >
-              <item.icon />
-              <span className="hidden sm:inline">{item.label}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </section>
+              注册
+            </Button>
+            <Button
+              className="flex-1 sm:flex-none"
+              render={<Link to="/login" />}
+              nativeButton={false}
+            >
+              登录
+            </Button>
+          </div>
+        )}
+      </header>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-heading text-lg font-semibold">我的收藏</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-semibold">
+            <StarIcon className="size-5" />
+            我的收藏
+          </h2>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            value={[type]}
+            onValueChange={([value]) => {
+              if (value) setType(value as ContentType | "all");
+            }}
+          >
+            <ToggleGroupItem value="all">全部</ToggleGroupItem>
+            {sections.map((section) => (
+              <ToggleGroupItem key={section.type} value={section.type}>
+                {section.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
         <ContentGrid
+          type={filter}
           items={favorites.data?.pages.flatMap((page) => page.items)}
-          isLoading={favorites.isLoading}
+          isLoading={!user || favorites.isLoading}
           hasNextPage={favorites.hasNextPage}
           isFetchingNextPage={favorites.isFetchingNextPage}
           onLoadMore={() => favorites.fetchNextPage()}
-          emptyText="还没有收藏"
+          emptyText={`还没有收藏${sectionLabel ?? ""}`}
         />
       </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="font-heading text-lg font-semibold">设置</h2>
+        <Card size="sm">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <p className="font-medium">外观</p>
+              <p className="text-xs text-muted-foreground">
+                选择浅色、深色或跟随系统
+              </p>
+            </div>
+            <ToggleGroup
+              variant="outline"
+              value={[theme]}
+              onValueChange={([value]) => {
+                const next = themes.find((item) => item.value === value);
+                if (next) setTheme(next.value);
+              }}
+            >
+              {themes.map((item) => (
+                <ToggleGroupItem
+                  key={item.value}
+                  value={item.value}
+                  aria-label={item.label}
+                >
+                  <item.icon />
+                  <span className="hidden sm:inline">{item.label}</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </CardContent>
+        </Card>
+      </section>
+
+      {!guest && (
+        <Button
+          variant="outline"
+          className="self-center text-destructive hover:text-destructive"
+          onClick={signOut}
+        >
+          <LogOutIcon data-icon="inline-start" />
+          退出登录
+        </Button>
+      )}
     </div>
   );
 }

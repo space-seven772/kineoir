@@ -117,13 +117,18 @@ export const repliesQuery = (commentId: string) =>
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
-export const favoritesQuery = infiniteQueryOptions({
-  queryKey: ["me", "favorites"],
-  queryFn: ({ pageParam }) =>
-    unwrap(api.me.favorites.get({ query: { cursor: pageParam } })),
-  initialPageParam: undefined as string | undefined,
-  getNextPageParam: (last) => last.nextCursor ?? undefined,
-});
+// Prefix of every favorites list; invalidate this after (un)favoriting.
+export const favoritesKey = ["me", "favorites"] as const;
+
+// `type` omitted = favorites across every section.
+export const favoritesQuery = (type?: ContentType) =>
+  infiniteQueryOptions({
+    queryKey: [...favoritesKey, type ?? "all"],
+    queryFn: ({ pageParam }) =>
+      unwrap(api.me.favorites.get({ query: { type, cursor: pageParam } })),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
 
 export function safeRedirect(value: unknown) {
   return typeof value === "string" &&
