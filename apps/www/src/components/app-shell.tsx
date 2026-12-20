@@ -1,21 +1,5 @@
 import { Avatar, AvatarFallback } from "@kineoir/ui/components/avatar";
 import { Button } from "@kineoir/ui/components/button";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
-  useSidebar,
-} from "@kineoir/ui/components/sidebar";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -26,24 +10,37 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import {
-  ArrowLeftIcon,
+  BookBookmarkIcon,
+  BookOpenIcon,
+  FilmSlateIcon,
   HouseIcon,
-  SearchIcon,
-  UserRoundIcon,
-} from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+  type Icon,
+  MonitorPlayIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react";
+import { ArrowLeftIcon, SearchIcon } from "lucide-react";
+import { motion } from "motion/react";
+import type { ReactNode } from "react";
 import { SearchForm } from "@/components/search-form";
-import { sections } from "@/lib/content";
+import { type Section, sections } from "@/lib/content";
 import { meQuery } from "@/lib/query";
 
-const homeItem = { to: "/", label: "主页", icon: HouseIcon } as const;
-const meItem = { to: "/me", label: "我的", icon: UserRoundIcon } as const;
-const sectionItems = sections.map((section) => ({
-  to: `/${section.path}` as const,
-  label: section.label,
-  icon: section.icon,
-}));
-const navItems = [homeItem, ...sectionItems, meItem];
+const sectionIcons: Record<Section["type"], Icon> = {
+  video: MonitorPlayIcon,
+  comic: BookOpenIcon,
+  novel: BookBookmarkIcon,
+  drama: FilmSlateIcon,
+};
+
+const navItems = [
+  { to: "/", label: "主页", icon: HouseIcon } as const,
+  ...sections.map((section) => ({
+    to: `/${section.path}` as const,
+    label: section.label,
+    icon: sectionIcons[section.type],
+  })),
+  { to: "/me", label: "我的", icon: UserCircleIcon } as const,
+];
 
 function useActivePath() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -52,169 +49,143 @@ function useActivePath() {
   )?.to;
 }
 
-function useUser() {
+function UserButton() {
   const { data: user } = useQuery(meQuery);
-  return user && !user.isAnonymous ? user : null;
-}
-
-function AuthButtons({ className }: { className?: string }) {
-  return (
-    <div className={cn("flex gap-2", className)}>
-      <Button
-        variant="secondary"
-        render={<Link to="/login" />}
-        nativeButton={false}
-      >
-        登录
-      </Button>
-      <Button render={<Link to="/register" />} nativeButton={false}>
-        注册
-      </Button>
-    </div>
-  );
-}
-
-function UserAvatar({ name }: { name: string }) {
-  return (
-    <Avatar>
-      <AvatarFallback>{name.slice(0, 1).toUpperCase()}</AvatarFallback>
-    </Avatar>
-  );
-}
-
-function AppSidebar() {
-  const active = useActivePath();
-  const user = useUser();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { setOpenMobile } = useSidebar();
-
-  // The mobile sidebar is a sheet: close it after navigating.
-  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
-
-  const renderItems = (items: readonly (typeof navItems)[number][]) =>
-    items.map((item) => (
-      <SidebarMenuItem key={item.to}>
-        <SidebarMenuButton
-          isActive={active === item.to}
-          tooltip={item.label}
-          render={<Link to={item.to} />}
+  if (!user || user.isAnonymous) {
+    return (
+      <div className="flex gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          render={<Link to="/login" />}
+          nativeButton={false}
         >
-          <item.icon />
-          <span>{item.label}</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    ));
-
+          登录
+        </Button>
+        <Button size="sm" render={<Link to="/register" />} nativeButton={false}>
+          注册
+        </Button>
+      </div>
+    );
+  }
   return (
-    <Sidebar variant="floating" collapsible="icon">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link to="/" />}>
-              <img
-                src="/favicon.svg"
-                alt=""
-                className="aspect-square size-8 shrink-0"
-              />
-              <span className="font-heading text-lg font-semibold tracking-tight">
-                Kineoir
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu>{renderItems([homeItem])}</SidebarMenu>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>分类</SidebarGroupLabel>
-          <SidebarMenu>{renderItems(sectionItems)}</SidebarMenu>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>我的</SidebarGroupLabel>
-          <SidebarMenu>{renderItems([meItem])}</SidebarMenu>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter>
-        {user ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" render={<Link to="/me" />}>
-                <UserAvatar name={user.name} />
-                <span className="truncate font-medium">{user.name}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        ) : (
-          <div className="flex flex-col gap-3 rounded-xl bg-sidebar-accent p-3 group-data-[collapsible=icon]:hidden">
-            <p className="text-xs text-muted-foreground">
-              登录后收藏和观看记录会同步到账号
-            </p>
-            <AuthButtons className="*:flex-1" />
-          </div>
-        )}
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
+    <Link to="/me" aria-label="我的" title={user.name}>
+      <Avatar>
+        <AvatarFallback>{user.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+      </Avatar>
+    </Link>
   );
 }
 
-function TopBar() {
+function TopBar({ active }: { active?: string }) {
   const { q } = useSearch({ strict: false });
   const router = useRouter();
   const canGoBack = useCanGoBack();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 bg-background/80 px-4 backdrop-blur-lg md:px-6">
-      <SidebarTrigger className="-ml-1" />
-      {canGoBack && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="返回"
-          onClick={() => router.history.back()}
+    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-lg">
+      <div className="mx-auto flex h-14 max-w-[100rem] items-center gap-3 px-4 md:h-16 md:gap-6 md:px-8 lg:px-12">
+        {canGoBack && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="返回"
+            className="-ml-1 md:hidden"
+            onClick={() => router.history.back()}
+          >
+            <ArrowLeftIcon />
+          </Button>
+        )}
+        <Link
+          to="/"
+          className="flex shrink-0 items-center gap-2 font-heading text-lg font-semibold tracking-tight"
         >
-          <ArrowLeftIcon />
-        </Button>
-      )}
-      <Link
-        to="/"
-        className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight md:hidden"
-      >
-        <img src="/favicon.svg" alt="" className="size-6" />
-        <span className="hidden md:block">Kineoir</span>
-      </Link>
-      <SearchForm
-        defaultValue={q}
-        className="mx-auto hidden w-full max-w-md md:block"
-      />
-      <div className="ml-auto flex items-center gap-2 md:ml-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="搜索"
-          className="md:hidden"
-          render={<Link to="/search" />}
-          nativeButton={false}
-        >
-          <SearchIcon />
-        </Button>
+          <img src="/favicon.svg" alt="" className="size-7" />
+          Kineoir
+        </Link>
+        <nav className="hidden items-center gap-1 md:flex">
+          {navItems.slice(0, -1).map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={cn(
+                "relative rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
+                active === item.to && "text-foreground",
+              )}
+            >
+              {active === item.to && (
+                <motion.span
+                  layoutId="nav-desktop"
+                  className="absolute inset-0 -z-10 rounded-full bg-muted"
+                />
+              )}
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <SearchForm
+          defaultValue={q}
+          className="ml-auto hidden w-full max-w-xs md:block lg:max-w-sm"
+        />
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="搜索"
+            className="md:hidden"
+            render={<Link to="/search" />}
+            nativeButton={false}
+          >
+            <SearchIcon />
+          </Button>
+          <div className="hidden md:block">
+            <UserButton />
+          </div>
+        </div>
       </div>
     </header>
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+function TabBar({ active }: { active?: string }) {
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset className="min-w-0">
-        <TopBar />
-        <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 pb-24 md:px-8 lg:px-12 pb-12">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
+      {navItems.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          className={cn(
+            "relative flex flex-col items-center gap-0.5 py-3 text-[11px] text-muted-foreground transition-colors",
+            active === item.to && "text-foreground",
+          )}
+        >
+          {active === item.to && (
+            <motion.span
+              layoutId="nav-mobile"
+              className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
+            />
+          )}
+          <item.icon
+            weight={active === item.to ? "fill" : "regular"}
+            className="size-6"
+          />
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const active = useActivePath();
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <TopBar active={active} />
+      <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 pt-4 pb-24 md:px-8 md:pt-6 md:pb-12 lg:px-12">
+        {children}
+      </main>
+      <TabBar active={active} />
+    </div>
   );
 }
