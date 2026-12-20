@@ -1,4 +1,8 @@
 import "@videojs/react/video/neutral-skin.css";
+// Registers the Chinese pack with the bundle so labels are translated on first paint.
+// oxlint-disable-next-line no-unassigned-import
+import "@videojs/react/i18n/locales/zh-CN/register";
+import { I18nProvider } from "@videojs/react/i18n";
 import { NeutralVideoSkin, Video, VideoPlayer } from "@videojs/react/video";
 import { cn } from "@kineoir/ui/lib/utils";
 import {
@@ -56,53 +60,56 @@ export function MediaPlayer({
 
   return (
     <VideoPlayer poster={poster}>
-      <NeutralVideoSkin
-        className={cn("relative mx-auto bg-black [--chrome:8rem]", className)}
-        style={style}
-      >
-        <Video
-          ref={mediaRef}
-          src={src}
-          autoPlay
-          playsInline
-          preload="metadata"
-          onLoadedMetadata={(event) => {
-            const video = event.currentTarget;
-            const { videoWidth, videoHeight, duration } = video;
-            if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
-            const prefs = getPlayerPrefs();
-            if (typeof prefs.volume === "number")
-              video.volume = Math.min(1, Math.max(0, prefs.volume));
-            if (typeof prefs.muted === "boolean") video.muted = prefs.muted;
-            if (typeof prefs.rate === "number") video.playbackRate = prefs.rate;
-            if (startTime && startTime < duration - 1)
-              video.currentTime = startTime;
-          }}
-          onVolumeChange={(event) =>
-            savePlayerPrefs({
-              volume: event.currentTarget.volume,
-              muted: event.currentTarget.muted,
-            })
-          }
-          onRateChange={(event) =>
-            savePlayerPrefs({ rate: event.currentTarget.playbackRate })
-          }
-          onTimeUpdate={(event) => {
-            const video = event.currentTarget;
-            if (
-              Math.abs(video.currentTime - lastReport.current) >=
-              PROGRESS_INTERVAL
-            )
-              report(video);
-          }}
-          onPause={(event) => report(event.currentTarget)}
-          onEnded={(event) => {
-            report(event.currentTarget);
-            onEnded?.();
-          }}
-        />
-        {children}
-      </NeutralVideoSkin>
+      <I18nProvider locale="zh-CN">
+        <NeutralVideoSkin
+          className={cn("relative mx-auto bg-black [--chrome:8rem]", className)}
+          style={style}
+        >
+          <Video
+            ref={mediaRef}
+            src={src}
+            autoPlay
+            playsInline
+            preload="metadata"
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget;
+              const { videoWidth, videoHeight, duration } = video;
+              if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
+              const prefs = getPlayerPrefs();
+              if (typeof prefs.volume === "number")
+                video.volume = Math.min(1, Math.max(0, prefs.volume));
+              if (typeof prefs.muted === "boolean") video.muted = prefs.muted;
+              if (typeof prefs.rate === "number")
+                video.playbackRate = prefs.rate;
+              if (startTime && startTime < duration - 1)
+                video.currentTime = startTime;
+            }}
+            onVolumeChange={(event) =>
+              savePlayerPrefs({
+                volume: event.currentTarget.volume,
+                muted: event.currentTarget.muted,
+              })
+            }
+            onRateChange={(event) =>
+              savePlayerPrefs({ rate: event.currentTarget.playbackRate })
+            }
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget;
+              if (
+                Math.abs(video.currentTime - lastReport.current) >=
+                PROGRESS_INTERVAL
+              )
+                report(video);
+            }}
+            onPause={(event) => report(event.currentTarget)}
+            onEnded={(event) => {
+              report(event.currentTarget);
+              onEnded?.();
+            }}
+          />
+          {children}
+        </NeutralVideoSkin>
+      </I18nProvider>
     </VideoPlayer>
   );
 }
