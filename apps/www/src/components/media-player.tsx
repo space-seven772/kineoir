@@ -1,5 +1,5 @@
-import "@videojs/react/video/skin.css";
-import { Video, VideoPlayer, VideoSkin } from "@videojs/react/video";
+import '@videojs/react/video/neutral-skin.css';
+import { Video, VideoPlayer, NeutralVideoSkin } from "@videojs/react/video";
 import { useState, type CSSProperties } from "react";
 import { cn } from "@kineoir/ui/lib/utils";
 
@@ -28,7 +28,7 @@ export function MediaPlayer({
 
   return (
     <VideoPlayer>
-      <VideoSkin
+      <NeutralVideoSkin
         className={cn(
           "mx-auto bg-black [--chrome:9.5rem]",
           className,
@@ -45,7 +45,7 @@ export function MediaPlayer({
           }}
           onEnded={onEnded}
         />
-      </VideoSkin>
+      </NeutralVideoSkin>
     </VideoPlayer>
   );
 }
