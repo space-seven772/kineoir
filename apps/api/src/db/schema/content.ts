@@ -15,6 +15,10 @@ export type ContentType = (typeof contentTypes)[number];
 export const contentStatuses = ["draft", "published", "archived"] as const;
 export type ContentStatus = (typeof contentStatuses)[number];
 
+// Only videos choose a format: a series holds any number of episodes, a movie exactly one video.
+export const videoFormats = ["series", "movie"] as const;
+export type VideoFormat = (typeof videoFormats)[number];
+
 export const content = sqliteTable(
   "content",
   {
@@ -24,6 +28,7 @@ export const content = sqliteTable(
     description: text("description"),
     author: text("author"),
     coverKey: text("cover_key"),
+    format: text("format", { enum: videoFormats }),
     status: text("status", { enum: contentStatuses })
       .notNull()
       .default("draft"),
@@ -47,6 +52,8 @@ export const contentItem = sqliteTable(
     sort: integer("sort").notNull(),
     title: text("title").notNull(),
     sourceKey: text("source_key").notNull(),
+    // Episode still/thumbnail (video/drama); falls back to the content cover when empty.
+    coverKey: text("cover_key"),
     ...timestamps,
   },
   (table) => [index("content_item_content_sort_idx").on(table.contentId, table.sort)],

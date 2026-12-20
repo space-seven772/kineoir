@@ -67,7 +67,10 @@ import {
   contentTypeMeta,
   errorMessage,
   formatDate,
+  hasItemCovers,
+  isMovie,
   mediaUrl,
+  videoFormatMeta,
   type ContentDetail as ContentDetailData,
   type ContentItem,
   type ContentType,
@@ -131,6 +134,11 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
     );
 
   const items = data.items;
+  const movie = isMovie(data);
+  const withCover = hasItemCovers(data);
+  // A movie's single item is "the video", not an episode.
+  const itemLabel = movie ? "视频" : meta.item;
+  const canAdd = !movie || items.length === 0;
 
   function move(index: number, offset: -1 | 1) {
     const ids = items.map((item) => item.id);
@@ -154,6 +162,9 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             {data.title}
+            {data.type === "video" && data.format && (
+              <Badge variant="outline">{videoFormatMeta[data.format].label}</Badge>
+            )}
             <Badge variant={contentStatusMeta[data.status].variant}>
               {contentStatusMeta[data.status].label}
             </Badge>
@@ -203,21 +214,32 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>{meta.item}</CardTitle>
+          <CardTitle>{movie ? "正片" : meta.item}</CardTitle>
           <CardDescription>
-            共 {items.length} {meta.unit}
-            {type === "comic" ? "，每话对应 R2 中的一个图片文件夹" : ""}
+            {movie ? (
+              "电影只包含一个视频文件"
+            ) : (
+              <>
+                共 {items.length} {meta.unit}
+                {type === "comic" ? "，每话对应 R2 中的一个图片文件夹" : ""}
+                {withCover ? "，每集可单独设置封面" : ""}
+              </>
+            )}
           </CardDescription>
-          <CardAction className="flex gap-2">
-            <Button variant="outline" onClick={() => setImportOpen(true)}>
-              <FolderInputIcon data-icon="inline-start" />
-              从文件夹导入
-            </Button>
-            <Button onClick={() => setAddOpen(true)}>
-              <PlusIcon data-icon="inline-start" />
-              添加{meta.item}
-            </Button>
-          </CardAction>
+          {canAdd && (
+            <CardAction className="flex gap-2">
+              {!movie && (
+                <Button variant="outline" onClick={() => setImportOpen(true)}>
+                  <FolderInputIcon data-icon="inline-start" />
+                  从文件夹导入
+                </Button>
+              )}
+              <Button onClick={() => setAddOpen(true)}>
+                <PlusIcon data-icon="inline-start" />
+                {movie ? "选择视频" : `添加${meta.item}`}
+              </Button>
+            </CardAction>
+          )}
         </CardHeader>
         <CardContent>
           {!items.length ? (
@@ -226,11 +248,13 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
                 <EmptyMedia variant="icon">
                   <meta.icon />
                 </EmptyMedia>
-                <EmptyTitle>还没有{meta.item}</EmptyTitle>
+                <EmptyTitle>还没有{itemLabel}</EmptyTitle>
                 <EmptyDescription>
-                  {type === "comic"
-                    ? "选择一个包含多个章节子文件夹的目录批量导入，或逐话添加"
-                    : "选择一个 R2 文件夹批量导入其中的文件，或逐个添加"}
+                  {movie
+                    ? "从 R2 存储桶中选择电影的视频文件"
+                    : type === "comic"
+                      ? "选择一个包含多个章节子文件夹的目录批量导入，或逐话添加"
+                      : "选择一个 R2 文件夹批量导入其中的文件，或逐个添加"}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -238,7 +262,8 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-16">序号</TableHead>
+                  {!movie && <TableHead className="w-16">序号</TableHead>}
+                  {withCover && <TableHead className="w-28">封面</TableHead>}
                   <TableHead>标题</TableHead>
                   <TableHead className="hidden md:table-cell">资源</TableHead>
                   <TableHead className="w-44 text-right">操作</TableHead>
@@ -247,7 +272,23 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
               <TableBody>
                 {items.map((item, index) => (
                   <TableRow key={item.id}>
-                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                    {!movie && <TableCell className="text-muted-foreground">{index + 1}</TableCell>}
+                    {withCover && (
+                      <TableCell>
+                        {item.coverKey ? (
+                          <img
+                            src={mediaUrl(item.coverKey)}
+                            alt=""
+                            loading="lazy"
+                            className="aspect-video w-24 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="flex aspect-video w-24 items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">
+                            未设置
+                          </div>
+                        )}
+                      </TableCell>
+                    )}
                     <TableCell className="max-w-0 truncate font-medium">{item.title}</TableCell>
                     <TableCell className="hidden max-w-0 truncate font-mono text-xs text-muted-foreground md:table-cell">
                       {item.sourceKey}
@@ -257,16 +298,20 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
                         <IconAction label="预览" onClick={() => setPreviewItem(item)}>
                           <EyeIcon />
                         </IconAction>
-                        <IconAction label="上移" disabled={index === 0} onClick={() => move(index, -1)}>
-                          <ArrowUpIcon />
-                        </IconAction>
-                        <IconAction
-                          label="下移"
-                          disabled={index === items.length - 1}
-                          onClick={() => move(index, 1)}
-                        >
-                          <ArrowDownIcon />
-                        </IconAction>
+                        {!movie && (
+                          <>
+                            <IconAction label="上移" disabled={index === 0} onClick={() => move(index, -1)}>
+                              <ArrowUpIcon />
+                            </IconAction>
+                            <IconAction
+                              label="下移"
+                              disabled={index === items.length - 1}
+                              onClick={() => move(index, 1)}
+                            >
+                              <ArrowDownIcon />
+                            </IconAction>
+                          </>
+                        )}
                         <IconAction label="编辑" onClick={() => setEditingItem(item)}>
                           <PencilIcon />
                         </IconAction>
@@ -299,8 +344,10 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
         open={addOpen}
         onOpenChange={setAddOpen}
         nextIndex={items.length + 1}
+        label={itemLabel}
+        withCover={withCover}
         onSubmit={(values: ItemFormValues) =>
-          run(() => unwrap(api.admin.contents({ id }).items.post(values)), `已添加${meta.item}`)
+          run(() => unwrap(api.admin.contents({ id }).items.post(values)), `已添加${itemLabel}`)
         }
       />
       <ItemFormDialog
@@ -309,6 +356,8 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
         onOpenChange={(open) => !open && setEditingItem(undefined)}
         initial={editingItem}
         nextIndex={items.length + 1}
+        label={itemLabel}
+        withCover={withCover}
         onSubmit={(values) =>
           run(
             () => unwrap(api.admin.contents({ id }).items({ itemId: editingItem!.id }).patch(values)),
@@ -352,7 +401,7 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>删除「{deletingItem?.title}」？</AlertDialogTitle>
-            <AlertDialogDescription>只删除{meta.item}记录，R2 中的文件不会被删除。</AlertDialogDescription>
+            <AlertDialogDescription>只删除{itemLabel}记录，R2 中的文件不会被删除。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>

@@ -6,11 +6,17 @@ import { Link } from "@tanstack/react-router";
 import { AudioLinesIcon, CheckIcon, HeartIcon, RepeatIcon } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Cover, type ContentSummary } from "@/components/content-card";
-import { formatCount, sectionByType, type ContentType } from "@/lib/content";
+import {
+  countLabel,
+  formatCount,
+  mediaUrl,
+  sectionByType,
+  type ContentType,
+} from "@/lib/content";
 import { latestQuery } from "@/lib/query";
 import { getAllProgress, isFinished } from "@/lib/watch";
 
-type Episode = { id: string; title: string };
+type Episode = { id: string; title: string; coverKey?: string | null };
 
 const PAGE_SIZE = 50;
 // Titles like "1", "第1集", "EP01" carry no information beyond the number: show a compact grid.
@@ -21,6 +27,7 @@ export function EpisodePanel({
   type,
   items,
   currentId,
+  fallbackCover,
   autoNext,
   onAutoNextChange,
   className,
@@ -29,6 +36,8 @@ export function EpisodePanel({
   type: ContentType;
   items: Episode[];
   currentId: string;
+  /** Content cover, shown for episodes without their own cover in thumbnail mode. */
+  fallbackCover?: string | null;
   autoNext: boolean;
   onAutoNextChange: (value: boolean) => void;
   className?: string;
@@ -41,8 +50,11 @@ export function EpisodePanel({
   // Re-read on episode change so the episode just left shows its progress.
   const progress = useMemo(() => getAllProgress(), [currentId]);
   const section = sectionByType(type);
+  // Any episode cover switches to a thumbnail list; otherwise numeric titles get a compact grid.
+  const thumbs = items.some((item) => item.coverKey);
   const grid =
-    type === "drama" || items.every((item) => NUMERIC_TITLE.test(item.title));
+    !thumbs &&
+    (type === "drama" || items.every((item) => NUMERIC_TITLE.test(item.title)));
   const ranges = Math.ceil(items.length / PAGE_SIZE);
   const visible = items.slice(range * PAGE_SIZE, (range + 1) * PAGE_SIZE);
 
@@ -162,16 +174,27 @@ export function EpisodePanel({
                   "bg-primary/10 font-medium text-primary hover:bg-primary/10",
               )}
             >
-              <span className="w-6 shrink-0 text-xs text-muted-foreground tabular-nums">
-                {current ? (
-                  <AudioLinesIcon className="size-4 animate-pulse text-primary" />
-                ) : (
-                  String(number).padStart(2, "0")
-                )}
-              </span>
+              {thumbs ? (
+                <EpisodeThumb
+                  coverKey={item.coverKey ?? fallbackCover}
+                  portrait={type === "drama"}
+                  number={number}
+                  current={current}
+                  percent={current ? 0 : percent}
+                />
+              ) : (
+                <span className="w-6 shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {current ? (
+                    <AudioLinesIcon className="size-4 animate-pulse text-primary" />
+                  ) : (
+                    String(number).padStart(2, "0")
+                  )}
+                </span>
+              )}
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate",
+                  "min-w-0 flex-1",
+                  thumbs ? "line-clamp-2" : "truncate",
                   !current && done && "text-muted-foreground",
                 )}
               >
@@ -180,7 +203,7 @@ export function EpisodePanel({
               {!current && done && (
                 <CheckIcon className="size-3.5 shrink-0 text-muted-foreground" />
               )}
-              {!current && !done && percent > 0 && (
+              {!thumbs && !current && !done && percent > 0 && (
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {Math.round(percent)}%
                 </span>
@@ -190,6 +213,53 @@ export function EpisodePanel({
         })}
       </div>
     </section>
+  );
+}
+
+function EpisodeThumb({
+  coverKey,
+  portrait,
+  number,
+  current,
+  percent,
+}: {
+  coverKey?: string | null;
+  portrait: boolean;
+  number: number;
+  current: boolean;
+  percent: number;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative shrink-0 overflow-hidden rounded-lg bg-muted",
+        portrait ? "aspect-[3/4] w-12" : "aspect-video w-28",
+      )}
+    >
+      {coverKey && (
+        <img
+          src={mediaUrl(coverKey)}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover"
+        />
+      )}
+      {current ? (
+        <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
+          <AudioLinesIcon className="size-4 animate-pulse" />
+        </span>
+      ) : (
+        <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] font-medium text-white tabular-nums">
+          {number}
+        </span>
+      )}
+      {percent > 0 && (
+        <span
+          className="absolute bottom-0 left-0 h-0.5 bg-primary"
+          style={{ width: `${percent}%` }}
+        />
+      )}
+    </span>
   );
 }
 
@@ -256,7 +326,7 @@ function RecommendationItem({ item }: { item: ContentSummary }) {
           </p>
           <p className="truncate text-xs text-muted-foreground">
             {item.author || section.label}
-            {!!item.itemCount && ` · ${item.itemCount}${section.unit}`}
+            {countLabel(item) && ` · ${countLabel(item)}`}
           </p>
           {item.stats && (
             <p className="flex items-center gap-1 text-xs text-muted-foreground">

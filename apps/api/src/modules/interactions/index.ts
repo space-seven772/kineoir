@@ -505,6 +505,7 @@ export const interactions = new Elysia({ name: "module.interactions" })
           title: content.title,
           author: content.author,
           coverKey: content.coverKey,
+          format: content.format,
           favoritedAt: contentFavorite.createdAt,
         })
         .from(contentFavorite)

@@ -6,7 +6,7 @@ import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { ContentSummary } from "@/components/content-card";
-import { mediaUrl, sectionByType, startLabel } from "@/lib/content";
+import { countLabel, mediaUrl, sectionByType, startLabel } from "@/lib/content";
 
 export type HeroItem = ContentSummary & {
   description: string | null;
@@ -92,11 +92,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
               {item.title}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {[
-                item.author,
-                item.itemCount ? `${item.itemCount} ${section.unit}` : null,
-                ...item.tags.slice(0, 3),
-              ]
+              {[item.author, countLabel(item), ...item.tags.slice(0, 3)]
                 .filter(Boolean)
                 .join(" · ")}
             </p>

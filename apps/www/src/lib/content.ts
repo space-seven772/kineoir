@@ -42,6 +42,24 @@ export const sectionByPath = (path: string) =>
 export const mediaUrl = (key: string) =>
   `/api/media?key=${encodeURIComponent(key)}`;
 
+// A movie is a video with a single, untitled-by-number main feature.
+export const isMovie = (content: {
+  type: ContentType;
+  format?: "series" | "movie" | null;
+}) => content.type === "video" && content.format === "movie";
+
+// "电影" for movies, "12 集" for anything with episodes/chapters.
+export const countLabel = (content: {
+  type: ContentType;
+  format?: "series" | "movie" | null;
+  itemCount?: number;
+}) =>
+  isMovie(content)
+    ? "电影"
+    : content.itemCount
+      ? `${content.itemCount} ${sectionByType(content.type).unit}`
+      : null;
+
 export const isReadable = (type: ContentType) =>
   type === "novel" || type === "comic";
 

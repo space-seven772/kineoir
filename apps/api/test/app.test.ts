@@ -111,6 +111,53 @@ test("content CRUD and importing episodes/chapters from R2", async () => {
   expect(d1.sqlite.query("SELECT count(*) AS n FROM content_item WHERE content_id = ?").get(drama.id)).toEqual({ n: 0 });
 });
 
+test("videos are series or movies; a movie holds a single video", async () => {
+  const cookie = await signUp("movie-admin@example.com", "admin");
+  for (const key of ["movies/m/1.mp4", "movies/m/2.mp4", "movies/m/still.jpg"]) await media.put(key, "x");
+
+  const series = await read(request("/admin/contents", { ...json({ type: "video", title: "剧集" }), cookie }));
+  expect(series.format).toBe("series");
+  const drama = await read(request("/admin/contents", { ...json({ type: "drama", title: "短剧", format: "movie" }), cookie }));
+  expect(drama.format).toBeNull();
+
+  const movie = await read(
+    request("/admin/contents", { ...json({ type: "video", title: "电影", format: "movie", status: "published" }), cookie }),
+  );
+  expect(movie.format).toBe("movie");
+  expect(
+    await read(request(`/admin/contents/${movie.id}/items/import`, { ...json({ prefix: "movies/m/" }), cookie })),
+  ).toEqual({ created: 1, skipped: 1 });
+  const extra = await request(`/admin/contents/${movie.id}/items`, {
+    ...json({ title: "2", sourceKey: "movies/m/2.mp4" }),
+    cookie,
+  });
+  expect(extra.status).toBe(409);
+  expect(await extra.json()).toEqual({ message: expect.any(String) });
+
+  // Episode covers are stored per item and become public with the content.
+  const [episode] = (await read(request(`/admin/contents/${movie.id}`, { cookie }))).items;
+  await request(`/admin/contents/${movie.id}/items/${episode.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ coverKey: "movies/m/still.jpg" }),
+    cookie,
+  });
+  expect(await read(request(`/contents/${movie.id}`))).toMatchObject({
+    format: "movie",
+    items: [{ id: episode.id, coverKey: "movies/m/still.jpg" }],
+  });
+  expect((await request(`/media?key=${encodeURIComponent("movies/m/still.jpg")}`)).status).toBe(200);
+
+  // A series with several episodes can't become a movie.
+  for (const sourceKey of ["movies/m/1.mp4", "movies/m/2.mp4"])
+    await request(`/admin/contents/${series.id}/items`, { ...json({ title: sourceKey, sourceKey }), cookie });
+  const patch = await request(`/admin/contents/${series.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ format: "movie" }),
+    cookie,
+  });
+  expect(patch.status).toBe(409);
+});
+
 test("tags are managed per content type and linked by name", async () => {
   const cookie = await signUp("tagger@example.com", "admin");
   type Tag = { id: string; name: string; contentCount: number };

@@ -12,6 +12,19 @@ import { unwrap } from "@/lib/query";
 export type ContentType = "video" | "comic" | "novel" | "drama";
 export type ContentStatus = "draft" | "published" | "archived";
 export type MediaKind = "video" | "image" | "text";
+export type VideoFormat = "series" | "movie";
+
+export const videoFormatMeta: Record<VideoFormat, { label: string; description: string }> = {
+  series: { label: "剧集", description: "包含多集，每集可单独设置封面" },
+  movie: { label: "电影", description: "只有一个视频文件" },
+};
+
+export const isMovie = (content: { type: ContentType; format?: VideoFormat | null }) =>
+  content.type === "video" && content.format === "movie";
+
+// Episodes of video-kind series (videos and short dramas) can carry their own cover.
+export const hasItemCovers = (content: { type: ContentType; format?: VideoFormat | null }) =>
+  contentTypeMeta[content.type].sourceKind === "video" && !isMovie(content);
 
 const fetchContentDetail = (id: string) =>
   unwrap(api.admin.contents({ id }).get());

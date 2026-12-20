@@ -24,6 +24,10 @@ import {
 } from "@kineoir/ui/components/select";
 import { Spinner } from "@kineoir/ui/components/spinner";
 import { Textarea } from "@kineoir/ui/components/textarea";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@kineoir/ui/components/toggle-group";
 import { useState, type FormEvent } from "react";
 import { R2KeyInput } from "@/components/storage/r2-key-input";
 import { TagPicker } from "./tag-picker";
@@ -31,8 +35,10 @@ import {
   contentStatusItems,
   contentTypeMeta,
   mediaUrl,
+  videoFormatMeta,
   type ContentStatus,
   type ContentType,
+  type VideoFormat,
 } from "@/lib/content";
 
 export type ContentFormValues = {
@@ -40,6 +46,8 @@ export type ContentFormValues = {
   author: string | null;
   description: string | null;
   coverKey: string | null;
+  /** Videos only; undefined for other types. */
+  format?: VideoFormat;
   tags: string[];
   status: ContentStatus;
 };
@@ -99,6 +107,9 @@ function ContentForm({
   const [status, setStatus] = useState<ContentStatus>(
     initial?.status ?? "draft",
   );
+  const [format, setFormat] = useState<VideoFormat>(
+    initial?.format ?? "series",
+  );
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -110,6 +121,7 @@ function ContentForm({
         author: author.trim() || null,
         description: description.trim() || null,
         coverKey: coverKey.trim() || null,
+        format: type === "video" ? format : undefined,
         tags,
         status,
       });
@@ -125,10 +137,34 @@ function ContentForm({
           {editing ? `编辑${meta.label}` : `新建${meta.label}`}
         </DialogTitle>
         <DialogDescription>
-          封面从 R2 存储桶中选择，{meta.item}可在创建后添加
+          封面从 R2 存储桶中选择，
+          {type === "video" && format === "movie" ? "视频文件" : meta.item}
+          可在创建后添加
         </DialogDescription>
       </DialogHeader>
       <FieldGroup>
+        {type === "video" && (
+          <Field>
+            <FieldLabel htmlFor="content-format">视频形式</FieldLabel>
+            <ToggleGroup
+              id="content-format"
+              variant="outline"
+              value={[format]}
+              onValueChange={([value]) => {
+                if (value === "series" || value === "movie") setFormat(value);
+              }}
+            >
+              {(["series", "movie"] as const).map((value) => (
+                <ToggleGroupItem key={value} value={value}>
+                  {videoFormatMeta[value].label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <FieldDescription>
+              {videoFormatMeta[format].description}
+            </FieldDescription>
+          </Field>
+        )}
         <div className="grid gap-6 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="content-title">标题</FieldLabel>

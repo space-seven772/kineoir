@@ -17,9 +17,13 @@ import { Input } from "@kineoir/ui/components/input";
 import { Spinner } from "@kineoir/ui/components/spinner";
 import { useState, type FormEvent } from "react";
 import { R2KeyInput } from "@/components/storage/r2-key-input";
-import { contentTypeMeta, type ContentType } from "@/lib/content";
+import { contentTypeMeta, mediaUrl, type ContentType } from "@/lib/content";
 
-export type ItemFormValues = { title: string; sourceKey: string };
+export type ItemFormValues = {
+  title: string;
+  sourceKey: string;
+  coverKey?: string | null;
+};
 
 const sourceHints: Record<ContentType, string> = {
   video: "视频文件，例如 videos/xxx/01.mp4",
@@ -40,6 +44,8 @@ export function ItemFormDialog({
   onOpenChange,
   initial,
   nextIndex,
+  label,
+  withCover,
   onSubmit,
 }: {
   type: ContentType;
@@ -47,6 +53,10 @@ export function ItemFormDialog({
   onOpenChange: (open: boolean) => void;
   initial?: ItemFormValues;
   nextIndex: number;
+  /** Overrides the item noun, e.g. "视频" for a movie. */
+  label?: string;
+  /** Show the per-episode cover field. */
+  withCover?: boolean;
   onSubmit: (values: ItemFormValues) => Promise<void>;
 }) {
   return (
@@ -57,6 +67,8 @@ export function ItemFormDialog({
             type={type}
             initial={initial}
             nextIndex={nextIndex}
+            label={label}
+            withCover={withCover}
             onSubmit={async (values) => {
               await onSubmit(values);
               onOpenChange(false);
@@ -72,14 +84,20 @@ function ItemForm({
   type,
   initial,
   nextIndex,
+  label,
+  withCover,
   onSubmit,
 }: {
   type: ContentType;
   initial?: ItemFormValues;
   nextIndex: number;
+  label?: string;
+  withCover?: boolean;
   onSubmit: (values: ItemFormValues) => Promise<void>;
 }) {
   const meta = contentTypeMeta[type];
+  const noun = label ?? meta.item;
+  const [coverKey, setCoverKey] = useState(initial?.coverKey ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [sourceKey, setSourceKey] = useState(initial?.sourceKey ?? "");
   const [pending, setPending] = useState(false);
@@ -94,6 +112,7 @@ function ItemForm({
           titleFromKey(sourceKey.trim()) ||
           `第 ${nextIndex} ${meta.unit}`,
         sourceKey: sourceKey.trim(),
+        ...(withCover && { coverKey: coverKey.trim() || null }),
       });
     } finally {
       setPending(false);
@@ -103,9 +122,7 @@ function ItemForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <DialogHeader>
-        <DialogTitle>
-          {initial ? `编辑${meta.item}` : `添加${meta.item}`}
-        </DialogTitle>
+        <DialogTitle>{initial ? `编辑${noun}` : `添加${noun}`}</DialogTitle>
         <DialogDescription>资源从 R2 存储桶中选择</DialogDescription>
       </DialogHeader>
       <FieldGroup>
@@ -136,6 +153,27 @@ function ItemForm({
           />
           <FieldDescription>留空则使用文件名</FieldDescription>
         </Field>
+        {withCover && (
+          <Field>
+            <FieldLabel htmlFor="item-cover">封面</FieldLabel>
+            <R2KeyInput
+              id="item-cover"
+              mode="file"
+              accept="image"
+              placeholder="covers/episode-01.jpg"
+              value={coverKey}
+              onChange={setCoverKey}
+            />
+            <FieldDescription>本集封面，留空则使用作品封面</FieldDescription>
+            {coverKey.trim() && (
+              <img
+                src={mediaUrl(coverKey.trim())}
+                alt="封面预览"
+                className="aspect-video w-48 rounded-xl object-cover"
+              />
+            )}
+          </Field>
+        )}
       </FieldGroup>
       <DialogFooter>
         <Button type="submit" disabled={pending || !sourceKey.trim()}>

@@ -21,7 +21,7 @@ import {
   Recommendations,
 } from "@/components/episode-panel";
 import { MediaPlayer } from "@/components/media-player";
-import { mediaUrl, sectionByType } from "@/lib/content";
+import { isMovie, mediaUrl, sectionByType } from "@/lib/content";
 import {
   contentQuery,
   itemQuery,
@@ -174,7 +174,11 @@ function Watch({
   const startTime = t ?? resumed;
   const section = sectionByType(content.type);
   const isDrama = item.type === "drama";
-  const multi = content.items.length > 1;
+  const movie = isMovie(content);
+  const multi = !movie && content.items.length > 1;
+  // Episode cover first; the content cover is only used on single-video pages.
+  const poster =
+    item.coverKey ?? (content.coverKey && !multi ? content.coverKey : null);
 
   const goTo = (episode: Episode | undefined) =>
     episode &&
@@ -240,6 +244,7 @@ function Watch({
       type={content.type}
       items={content.items}
       currentId={item.id}
+      fallbackCover={content.coverKey}
       autoNext={autoNext}
       onAutoNextChange={(value) => {
         setAutoNext(value);
@@ -255,11 +260,7 @@ function Watch({
         <div className={cn(isDrama && "-mx-4 bg-black md:mx-0 md:rounded-xl")}>
           <MediaPlayer
             src={mediaUrl(item.sourceKey)}
-            poster={
-              content.coverKey && !multi
-                ? mediaUrl(content.coverKey)
-                : undefined
-            }
+            poster={poster ? mediaUrl(poster) : undefined}
             ratio={isDrama ? 9 / 16 : 16 / 9}
             startTime={startTime}
             mediaRef={videoRef}
@@ -294,7 +295,7 @@ function Watch({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               <Badge variant="secondary">
                 <section.icon data-icon="inline-start" />
-                {section.label}
+                {movie ? "电影" : section.label}
               </Badge>
               {multi && (
                 <span className="font-medium text-foreground">

@@ -31,12 +31,13 @@ const summaryFields = {
   description: content.description,
   author: content.author,
   coverKey: content.coverKey,
+  format: content.format,
   updatedAt: content.updatedAt,
   itemCount,
   stats: statsFields,
 };
 
-// A key is public when it is a published content's cover or episode/chapter file,
+// A key is public when it is a published content's cover, episode/chapter file or episode cover,
 // or a page inside a published comic chapter folder.
 async function isPublicKey(key: string) {
   const folder = sql`rtrim(${contentItem.sourceKey}, '/') || '/'`;
@@ -47,6 +48,7 @@ async function isPublicKey(key: string) {
     select 1 from ${contentItem} inner join ${content} on ${content.id} = ${contentItem.contentId}
     where ${content.status} = 'published' and (
       ${contentItem.sourceKey} = ${key}
+      or ${contentItem.coverKey} = ${key}
       or (${content.type} = 'comic' and substr(${key}, 1, length(${folder})) = ${folder})
     )
   ) as ok`);
@@ -109,6 +111,7 @@ export const catalog = new Elysia({ name: "module.catalog" })
             id: contentItem.id,
             title: contentItem.title,
             sort: contentItem.sort,
+            coverKey: contentItem.coverKey,
           })
           .from(contentItem)
           .where(eq(contentItem.contentId, id))
@@ -128,6 +131,7 @@ export const catalog = new Elysia({ name: "module.catalog" })
           title: contentItem.title,
           sort: contentItem.sort,
           sourceKey: contentItem.sourceKey,
+          coverKey: contentItem.coverKey,
           type: content.type,
         })
         .from(contentItem)

@@ -24,6 +24,9 @@ import {
   contentStatuses,
   contentTag,
   contentTypes,
+  videoFormats,
+  type ContentType,
+  type VideoFormat,
 } from "../../db/schema";
 import { recountStats, statsFields } from "../../lib/interactions";
 import {
@@ -37,14 +40,26 @@ import {
 import { replaceContentTags, withTags } from "../../lib/tags";
 import { optionalEnum, tagName } from "../../lib/validation";
 
-// D1 caps bound parameters per statement at 100; each item row binds 5.
+// D1 caps bound parameters per statement at 100; each item row binds 6.
 const INSERT_CHUNK = 15;
+
+// JSON, not text: Eden parses chunked text/* responses as streams, hiding the message.
+const movieFull = { message: "电影只能有一个视频，请先删除现有视频或改为剧集" };
+const movieTooMany = { message: "该视频已有多集，不能改为电影" };
+
+// `format` only applies to videos; other types always store null.
+const formatFor = (type: ContentType, format: VideoFormat | undefined) =>
+  type === "video" ? (format ?? "series") : null;
+
+const isMovie = (row: { type: ContentType; format: VideoFormat | null }) =>
+  row.type === "video" && row.format === "movie";
 
 const contentFields = {
   title: t.String({ minLength: 1, maxLength: 200 }),
   description: t.Optional(t.Nullable(t.String({ maxLength: 5000 }))),
   author: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
   coverKey: t.Optional(t.Nullable(t.String())),
+  format: optionalEnum(videoFormats),
   // Tag names; unknown names are created as tags of the content's type.
   tags: t.Optional(t.Array(tagName, { maxItems: 20 })),
   status: optionalEnum(contentStatuses),
@@ -53,6 +68,7 @@ const contentFields = {
 const itemFields = {
   title: t.String({ minLength: 1, maxLength: 200 }),
   sourceKey: t.String({ minLength: 1 }),
+  coverKey: t.Optional(t.Nullable(t.String())),
 };
 
 const idParams = t.Object({ id: t.String() });
@@ -80,6 +96,14 @@ async function interactionStats(id: string) {
       .groupBy(contentShare.channel),
   ]);
   return { ...stats!, shares };
+}
+
+async function countItems(contentId: string) {
+  const [row] = await db
+    .select({ value: count() })
+    .from(contentItem)
+    .where(eq(contentItem.contentId, contentId));
+  return row?.value ?? 0;
 }
 
 async function nextSort(contentId: string) {
@@ -143,12 +167,12 @@ export const contents = new Elysia({
   )
   .post(
     "/",
-    async ({ body: { tags = [], ...fields } }) => {
+    async ({ body: { tags = [], format, ...fields } }) => {
       const id = crypto.randomUUID();
       const [[row]] = await db.batch([
         db
           .insert(content)
-          .values({ id, ...fields })
+          .values({ id, ...fields, format: formatFor(fields.type, format) })
           .returning(),
         ...(await replaceContentTags(id, fields.type, tags)),
       ]);
@@ -176,13 +200,21 @@ export const contents = new Elysia({
   )
   .patch(
     "/:id",
-    async ({ params: { id }, body: { tags, ...fields }, status }) => {
+    async ({ params: { id }, body: { tags, format, ...fields }, status }) => {
       const existing = await findContent(id);
       if (!existing) return status(404, "Not Found");
+      const nextFormat =
+        existing.type === "video" ? (format ?? existing.format) : null;
+      if (
+        nextFormat === "movie" &&
+        existing.format !== "movie" &&
+        (await countItems(id)) > 1
+      )
+        return status(409, movieTooMany);
       const [[row]] = await db.batch([
         db
           .update(content)
-          .set({ ...fields, updatedAt: new Date() })
+          .set({ ...fields, format: nextFormat, updatedAt: new Date() })
           .where(eq(content.id, id))
           .returning(),
         ...(tags ? await replaceContentTags(id, existing.type, tags) : []),
@@ -223,8 +255,11 @@ export const contents = new Elysia({
   .post(
     "/:id/items",
     async ({ params: { id }, body, status }) => {
-      if (!(await findContent(id))) return status(404, "Not Found");
-      const [[row]] = await db.batch([
+      const row = await findContent(id);
+      if (!row) return status(404, "Not Found");
+      if (isMovie(row) && (await countItems(id)) > 0)
+        return status(409, movieFull);
+      const [[inserted]] = await db.batch([
         db
           .insert(contentItem)
           .values({
@@ -236,12 +271,13 @@ export const contents = new Elysia({
           .returning(),
         touch(id),
       ]);
-      return row!;
+      return inserted!;
     },
     { params: idParams, body: t.Object(itemFields) },
   )
   // Creates one episode/chapter per matching file (or, for comics, per sub-folder) under an R2 prefix.
   // Keys that are already attached are skipped, so re-importing a folder only adds new files.
+  // A movie takes only the first file, and nothing once it has its video.
   .post(
     "/:id/items/import",
     async ({ params: { id }, body, status }) => {
@@ -269,15 +305,15 @@ export const contents = new Elysia({
         .where(eq(contentItem.contentId, id));
       const known = new Set(existing.map((item) => item.sourceKey));
       let sort = await nextSort(id);
-      const values = sources
-        .filter((key) => !known.has(key))
-        .map((sourceKey) => ({
-          id: crypto.randomUUID(),
-          contentId: id,
-          sort: sort++,
-          title: displayName(sourceKey) || row.title,
-          sourceKey,
-        }));
+      const fresh = sources.filter((key) => !known.has(key));
+      if (isMovie(row)) fresh.splice(Math.max(0, 1 - existing.length));
+      const values = fresh.map((sourceKey) => ({
+        id: crypto.randomUUID(),
+        contentId: id,
+        sort: sort++,
+        title: displayName(sourceKey) || row.title,
+        sourceKey,
+      }));
 
       if (values.length) {
         const inserts = [];

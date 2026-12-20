@@ -2,7 +2,7 @@
 // Stored in localStorage so it works for anonymous visitors; every access is guarded because
 // storage can be unavailable (private mode, quota) and playback must keep working regardless.
 
-type Progress = { time: number; duration: number; at: number };
+export type Progress = { time: number; duration: number; at: number };
 type History = { itemId: string; at: number };
 
 const PROGRESS_KEY = "kineoir:progress";

@@ -93,7 +93,9 @@ import {
   errorMessage,
   formatDate,
   isContentStatus,
+  isMovie,
   mediaUrl,
+  videoFormatMeta,
   type ContentListSearch,
   type ContentRow,
   type ContentType,
@@ -322,7 +324,7 @@ export function ContentList({
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {row.itemCount} {meta.unit}
+                    {isMovie(row) ? videoFormatMeta.movie.label : `${row.itemCount} ${meta.unit}`}
                   </TableCell>
                   <TableCell className="hidden xl:table-cell">
                     <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">

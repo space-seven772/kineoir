@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import {
+  countLabel,
   formatCount,
   mediaUrl,
   sectionByType,
@@ -34,6 +35,7 @@ export type ContentSummary = {
   title: string;
   author: string | null;
   coverKey: string | null;
+  format?: "series" | "movie" | null;
   itemCount?: number;
   stats?: { likeCount: number; favoriteCount: number };
 };
@@ -90,12 +92,12 @@ export function ContentCard({ content }: { content: ContentSummary }) {
       className="group flex flex-col gap-3"
     >
       <Cover {...content}>
-        {!!content.itemCount && (
+        {countLabel(content) && (
           <Badge
             variant="secondary"
             className="absolute right-2 bottom-2 bg-background/80 backdrop-blur"
           >
-            {content.itemCount} {section.unit}
+            {countLabel(content)}
           </Badge>
         )}
       </Cover>
