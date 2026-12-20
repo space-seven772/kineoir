@@ -1,4 +1,5 @@
 import { Toaster } from "@kineoir/ui/components/sonner";
+import { TooltipProvider } from "@kineoir/ui/components/tooltip";
 import type { QueryClient } from "@tanstack/react-query";
 import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
@@ -25,9 +26,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootComponent() {
   const { theme } = useTheme();
   return (
-    <AppShell>
-      <Outlet />
-      <Toaster theme={theme} position="top-center" richColors />
-    </AppShell>
+    <TooltipProvider>
+      <AppShell>
+        <Outlet />
+        <Toaster theme={theme} position="top-center" richColors />
+      </AppShell>
+    </TooltipProvider>
   );
 }

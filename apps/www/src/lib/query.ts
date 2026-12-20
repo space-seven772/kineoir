@@ -37,19 +37,24 @@ export const meQuery = queryOptions({
   },
 });
 
-const fetchContents = (type: ContentType, page: number, pageSize: number) =>
-  unwrap(api.contents.get({ query: { type, page, pageSize } }));
+type ContentFilter = { type?: ContentType; q?: string };
 
-export const latestQuery = (type: ContentType, limit: number) =>
+const fetchContents = (filter: ContentFilter, page: number, pageSize: number) =>
+  unwrap(api.contents.get({ query: { ...filter, page, pageSize } }));
+
+export type ContentList = Awaited<ReturnType<typeof fetchContents>>;
+
+// `type` omitted = newest across every section (home hero).
+export const latestQuery = (type: ContentType | undefined, limit: number) =>
   queryOptions({
-    queryKey: ["contents", type, "latest", limit],
-    queryFn: () => fetchContents(type, 1, limit),
+    queryKey: ["contents", type ?? "all", "latest", limit],
+    queryFn: () => fetchContents({ type }, 1, limit),
   });
 
-export const contentsQuery = (type: ContentType) =>
+export const contentsQuery = (filter: ContentFilter) =>
   infiniteQueryOptions({
-    queryKey: ["contents", type],
-    queryFn: ({ pageParam }) => fetchContents(type, pageParam, 24),
+    queryKey: ["contents", filter],
+    queryFn: ({ pageParam }) => fetchContents(filter, pageParam, 24),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,

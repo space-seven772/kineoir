@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as NovelsRouteImport } from './routes/novels'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as ContentIdIndexRouteImport } from './routes/content/$id/index'
 import { Route as ContentIdItemIdRouteImport } from './routes/content/$id/$itemId'
@@ -55,6 +56,11 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideosRoute = VideosRouteImport.update({
   id: '/videos',
   path: '/videos',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/novels': typeof NovelsRoute
   '/register': typeof RegisterRoute
+  '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
   '/content/$id/$itemId': typeof ContentIdItemIdRoute
   '/content/$id/': typeof ContentIdIndexRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/novels': typeof NovelsRoute
   '/register': typeof RegisterRoute
+  '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
   '/content/$id/$itemId': typeof ContentIdItemIdRoute
   '/content/$id': typeof ContentIdIndexRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/novels': typeof NovelsRoute
   '/register': typeof RegisterRoute
+  '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
   '/content/$id/$itemId': typeof ContentIdItemIdRoute
   '/content/$id/': typeof ContentIdIndexRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/novels'
     | '/register'
+    | '/search'
     | '/videos'
     | '/content/$id/$itemId'
     | '/content/$id/'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/novels'
     | '/register'
+    | '/search'
     | '/videos'
     | '/content/$id/$itemId'
     | '/content/$id'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/novels'
     | '/register'
+    | '/search'
     | '/videos'
     | '/content/$id/$itemId'
     | '/content/$id/'
@@ -155,6 +167,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   NovelsRoute: typeof NovelsRoute
   RegisterRoute: typeof RegisterRoute
+  SearchRoute: typeof SearchRoute
   VideosRoute: typeof VideosRoute
   ContentIdItemIdRoute: typeof ContentIdItemIdRoute
   ContentIdIndexRoute: typeof ContentIdIndexRoute
@@ -211,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/videos': {
       id: '/videos'
       path: '/videos'
@@ -243,6 +263,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   NovelsRoute: NovelsRoute,
   RegisterRoute: RegisterRoute,
+  SearchRoute: SearchRoute,
   VideosRoute: VideosRoute,
   ContentIdItemIdRoute: ContentIdItemIdRoute,
   ContentIdIndexRoute: ContentIdIndexRoute,

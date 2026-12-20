@@ -1,6 +1,5 @@
 import { Badge } from "@kineoir/ui/components/badge";
 import { Button } from "@kineoir/ui/components/button";
-import { Separator } from "@kineoir/ui/components/separator";
 import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +8,7 @@ import { HeartIcon, PlayIcon, Share2Icon, StarIcon } from "lucide-react";
 import { toast } from "@kineoir/ui/components/sonner";
 import { Cover } from "@/components/content-card";
 import { api } from "@/lib/api";
-import { sectionByType } from "@/lib/content";
+import { isReadable, mediaUrl, sectionByType, startLabel } from "@/lib/content";
 import {
   contentQuery,
   errorMessage,
@@ -38,71 +37,76 @@ function Detail() {
   const [first] = content.items;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-6 md:flex-row">
-        <Cover
-          {...content}
-          className={cn(
-            "w-40 shrink-0 self-center md:w-60 md:self-start",
-            content.type === "video" && "w-full md:w-96",
-          )}
-        />
-        <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="font-heading text-2xl font-semibold md:text-3xl">
-            {content.title}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {[
-              section.label,
-              content.author,
-              `共 ${content.items.length} ${section.unit}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {content.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {content.tags.map((tag) => (
-                <Badge key={tag} variant="secondary">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          )}
-          {content.description && (
-            <p className="text-sm whitespace-pre-line text-muted-foreground">
-              {content.description}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            {first && (
-              <Button
-                render={
-                  <Link
-                    to="/content/$id/$itemId"
-                    params={{ id, itemId: first.id }}
-                  />
-                }
-                nativeButton={false}
-              >
-                <PlayIcon data-icon="inline-start" />
-                {content.type === "novel" || content.type === "comic"
-                  ? "开始阅读"
-                  : "开始观看"}
-              </Button>
+    <div className="flex flex-col gap-8">
+      <section className="dark relative isolate -mx-4 -mt-4 overflow-hidden bg-background text-foreground md:mx-0 md:mt-0 md:rounded-3xl">
+        {content.coverKey && (
+          <img
+            src={mediaUrl(content.coverKey)}
+            alt=""
+            className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-50 blur-3xl"
+          />
+        )}
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/70 to-background/30" />
+        <div className="flex flex-col gap-6 p-6 md:flex-row md:items-end md:gap-10 md:p-10">
+          <Cover
+            {...content}
+            className={cn(
+              "w-40 shrink-0 self-center shadow-2xl md:w-56 md:self-end",
+              content.type === "video" && "w-full md:w-[28rem]",
             )}
-            <Interactions id={id} title={content.title} />
+          />
+          <div className="flex min-w-0 flex-col gap-3">
+            <Badge variant="secondary" className="self-start">
+              <section.icon data-icon="inline-start" />
+              {section.label}
+            </Badge>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-5xl">
+              {content.title}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {[content.author, `共 ${content.items.length} ${section.unit}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {content.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {content.tags.map((tag) => (
+                  <Badge key={tag} variant="outline">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            {content.description && (
+              <p className="line-clamp-4 max-w-2xl text-sm whitespace-pre-line text-foreground/80">
+                {content.description}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {first && (
+                <Button
+                  render={
+                    <Link
+                      to="/content/$id/$itemId"
+                      params={{ id, itemId: first.id }}
+                    />
+                  }
+                  nativeButton={false}
+                  size="lg"
+                >
+                  <PlayIcon data-icon="inline-start" className="fill-current" />
+                  {startLabel(content.type)}
+                </Button>
+              )}
+              <Interactions id={id} title={content.title} />
+            </div>
           </div>
         </div>
-      </div>
-
-      <Separator />
+      </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-lg font-semibold">
-          {content.type === "novel" || content.type === "comic"
-            ? "目录"
-            : "选集"}
+        <h2 className="font-heading text-xl font-semibold">
+          {isReadable(content.type) ? "目录" : "选集"}
         </h2>
         {content.items.length ? (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
@@ -175,6 +179,7 @@ function Interactions({ id, title }: { id: string; title: string }) {
   return (
     <>
       <Button
+        size="lg"
         variant={state?.liked ? "secondary" : "outline"}
         onClick={() => toggle.mutate("like")}
         disabled={!state || toggle.isPending}
@@ -186,6 +191,7 @@ function Interactions({ id, title }: { id: string; title: string }) {
         {state?.likeCount ?? 0}
       </Button>
       <Button
+        size="lg"
         variant={state?.favorited ? "secondary" : "outline"}
         onClick={() => toggle.mutate("favorite")}
         disabled={!state || toggle.isPending}
@@ -196,7 +202,7 @@ function Interactions({ id, title }: { id: string; title: string }) {
         />
         {state?.favorited ? "已收藏" : "收藏"}
       </Button>
-      <Button variant="outline" onClick={share}>
+      <Button size="lg" variant="outline" onClick={share}>
         <Share2Icon data-icon="inline-start" />
         {state?.shareCount ?? 0}
       </Button>
@@ -206,8 +212,8 @@ function Interactions({ id, title }: { id: string; title: string }) {
 
 function DetailSkeleton() {
   return (
-    <div className="flex flex-col gap-6 md:flex-row">
-      <Skeleton className="aspect-[3/4] w-40 self-center rounded-xl md:w-60" />
+    <div className="flex flex-col gap-6 md:flex-row md:items-end md:p-10">
+      <Skeleton className="aspect-[3/4] w-40 self-center rounded-xl md:w-56" />
       <div className="flex flex-1 flex-col gap-3">
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-4 w-1/3" />

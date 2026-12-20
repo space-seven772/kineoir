@@ -41,3 +41,12 @@ export const sectionByPath = (path: string) =>
 // Public media is streamed by the api Worker, which only serves keys of published content.
 export const mediaUrl = (key: string) =>
   `/api/media?key=${encodeURIComponent(key)}`;
+
+export const isReadable = (type: ContentType) =>
+  type === "novel" || type === "comic";
+
+export const startLabel = (type: ContentType) =>
+  isReadable(type) ? "开始阅读" : "开始观看";
+
+export const formatCount = (value: number) =>
+  value >= 10_000 ? `${(value / 10_000).toFixed(1)}万` : String(value);
