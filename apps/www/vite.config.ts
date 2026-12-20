@@ -3,35 +3,43 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 
 // https://vite.dev/config/
-export default defineConfig(({ command }) => ({
-  plugins: [
-    // Must come before the React plugin
-    tanstackRouter({ target: "react", autoCodeSplitting: true }),
-    react(),
-    tailwindcss(),
-    cloudflare({
-      viteEnvironment: { name: "worker" },
-      // In dev, let `server.proxy` handle /api instead of routing it through the www Worker
-      config: (worker) => {
-        if (command === "serve" && worker.assets)
-          worker.assets.run_worker_first = false;
+export default defineConfig(({ mode, command }) => {
+  const env = loadEnv(mode, import.meta.dirname, ["DEV_", "API_"]);
+  const port = Number(env.DEV_PORT || 5103);
+  const proxy: Record<string, string | ProxyOptions> = {
+    "/api": "http://localhost:8787",
+  };
+
+  return {
+    plugins: [
+      // Must come before the React plugin
+      tanstackRouter({ target: "react", autoCodeSplitting: true }),
+      react(),
+      tailwindcss(),
+      cloudflare({
+        viteEnvironment: { name: "worker" },
+        // In dev, let `server.proxy` handle /api instead of routing it through the www Worker
+        config: (worker) => {
+          if (command === "serve" && worker.assets)
+            worker.assets.run_worker_first = false;
+        },
+      }),
+    ],
+    resolve: {
+      alias: {
+        "@": resolve(import.meta.dirname, "./src"),
       },
-    }),
-  ],
-  resolve: {
-    alias: {
-      "@": resolve(import.meta.dirname, "./src"),
     },
-  },
-  server: {
-    // Locally, forward API calls to `wrangler dev` in apps/api. In production the www Worker
-    // forwards them through the API service binding instead (see wrangler.jsonc).
-    proxy: { "/api": "http://localhost:8787" },
-  },
-  environments: {
-    worker: { build: { sourcemap: true } },
-  },
-}));
+    server: {
+      port,
+      strictPort: true,
+      proxy,
+    },
+    environments: {
+      worker: { build: { sourcemap: true } },
+    },
+  };
+});
