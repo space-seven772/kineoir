@@ -37,7 +37,7 @@ export const meQuery = queryOptions({
   },
 });
 
-type ContentFilter = { type?: ContentType; q?: string };
+type ContentFilter = { type?: ContentType; q?: string; tag?: string };
 
 const fetchContents = (filter: ContentFilter, page: number, pageSize: number) =>
   unwrap(api.contents.get({ query: { ...filter, page, pageSize } }));
@@ -58,6 +58,14 @@ export const contentsQuery = (filter: ContentFilter) =>
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+  });
+
+// Tags with published content in a section, for the list filter bar.
+export const tagsQuery = (type: ContentType) =>
+  queryOptions({
+    queryKey: ["tags", type],
+    queryFn: () => unwrap(api.tags.get({ query: { type } })),
+    staleTime: 5 * 60_000,
   });
 
 const fetchContent = (id: string) => unwrap(api.contents({ id }).get());

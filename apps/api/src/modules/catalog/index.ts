@@ -1,13 +1,25 @@
 // Public, read-only catalogue for apps/www: only `published` content and its media are exposed.
 import { env } from "cloudflare:workers";
-import { and, asc, count, desc, eq, like, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  like,
+  sql,
+} from "drizzle-orm";
 import { Elysia, t } from "elysia";
 import { db } from "../../db";
 import {
   content,
   contentItem,
   contentStats,
+  contentTag,
   contentTypes,
+  tag,
 } from "../../db/schema";
 import { errors, statsFields } from "../../lib/interactions";
 import {
@@ -67,6 +79,21 @@ export const catalog = new Elysia({ name: "module.catalog" })
         eq(content.status, "published"),
         query.type ? eq(content.type, query.type) : undefined,
         query.q ? like(content.title, `%${query.q}%`) : undefined,
+        query.tag
+          ? inArray(
+              content.id,
+              db
+                .select({ id: contentTag.contentId })
+                .from(contentTag)
+                .innerJoin(tag, eq(tag.id, contentTag.tagId))
+                .where(
+                  and(
+                    eq(tag.name, query.tag),
+                    query.type ? eq(tag.type, query.type) : undefined,
+                  ),
+                ),
+            )
+          : undefined,
       );
       const [items, [total]] = await Promise.all([
         db
@@ -90,10 +117,35 @@ export const catalog = new Elysia({ name: "module.catalog" })
       query: t.Object({
         type: optionalEnum(contentTypes),
         q: t.Optional(t.String({ maxLength: 100 })),
+        tag: t.Optional(t.String({ maxLength: 30 })),
         page: t.Optional(t.Numeric({ minimum: 1 })),
         pageSize: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })),
       }),
     },
+  )
+  // Tags of a section that have at least one published content, for list filters.
+  .get(
+    "/tags",
+    ({ query }) =>
+      db
+        .select({
+          id: tag.id,
+          name: tag.name,
+          contentCount: countDistinct(content.id),
+        })
+        .from(tag)
+        .innerJoin(contentTag, eq(contentTag.tagId, tag.id))
+        .innerJoin(
+          content,
+          and(
+            eq(content.id, contentTag.contentId),
+            eq(content.status, "published"),
+          ),
+        )
+        .where(eq(tag.type, query.type))
+        .groupBy(tag.id)
+        .orderBy(asc(tag.sort), asc(tag.name)),
+    { query: t.Object({ type: t.UnionEnum(contentTypes) }) },
   )
   .get(
     "/contents/:id",

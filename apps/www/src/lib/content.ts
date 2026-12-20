@@ -38,6 +38,13 @@ export const sectionByType = (type: ContentType) =>
 export const sectionByPath = (path: string) =>
   sections.find((section) => section.path === path);
 
+// `?tag=` on section list pages.
+export const validateSectionSearch = (
+  search: Record<string, unknown>,
+): { tag?: string } => ({
+  tag: typeof search.tag === "string" && search.tag ? search.tag : undefined,
+});
+
 // Public media is streamed by the api Worker, which only serves keys of published content.
 export const mediaUrl = (key: string) =>
   `/api/media?key=${encodeURIComponent(key)}`;
