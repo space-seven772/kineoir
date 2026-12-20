@@ -4,8 +4,16 @@ import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { toast } from "@kineoir/ui/components/sonner";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
+  Link,
+  createFileRoute,
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import { Controls } from "@videojs/react";
+import {
+  ArrowLeftIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ListIcon,
@@ -285,6 +293,7 @@ function Watch({
             onEnded={onEnded}
             className="max-md:[--media-border-radius:0]"
           >
+            <FullscreenBackButton />
             {countdown !== undefined && next && (
               <NextUp
                 title={next.title}
@@ -384,6 +393,27 @@ function Watch({
         <Recommendations contentId={content.id} type={content.type} />
       </aside>
     </div>
+  );
+}
+
+/** Fullscreen-only top-left overlay (the top bar has the back button otherwise); fades with the player controls. */
+function FullscreenBackButton() {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  if (!canGoBack) return null;
+  return (
+    <Controls.Root>
+      <Controls.Content className="pointer-events-none absolute top-0 left-0 z-10 hidden p-3 [:fullscreen_&]:block transition-[opacity,visibility] duration-250 not-data-visible:invisible not-data-visible:opacity-0">
+        <button
+          type="button"
+          onClick={() => router.history.back()}
+          aria-label="返回"
+          className="pointer-events-auto flex size-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+        >
+          <ArrowLeftIcon className="size-5" />
+        </button>
+      </Controls.Content>
+    </Controls.Root>
   );
 }
 

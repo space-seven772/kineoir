@@ -18,8 +18,15 @@ import {
 } from "@kineoir/ui/components/sidebar";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useRouterState, useSearch } from "@tanstack/react-router";
 import {
+  Link,
+  useCanGoBack,
+  useRouter,
+  useRouterState,
+  useSearch,
+} from "@tanstack/react-router";
+import {
+  ArrowLeftIcon,
   HouseIcon,
   SearchIcon,
   UserRoundIcon,
@@ -155,17 +162,28 @@ function AppSidebar() {
 
 function TopBar() {
   const { q } = useSearch({ strict: false });
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 bg-background/80 px-4 backdrop-blur-lg md:px-6">
       <SidebarTrigger className="-ml-1" />
+      {canGoBack && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="返回"
+          onClick={() => router.history.back()}
+        >
+          <ArrowLeftIcon />
+        </Button>
+      )}
       <Link
         to="/"
         className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight md:hidden"
       >
         <img src="/favicon.svg" alt="" className="size-6" />
         <span className="hidden md:block">Kineoir</span>
-
       </Link>
       <SearchForm
         defaultValue={q}
