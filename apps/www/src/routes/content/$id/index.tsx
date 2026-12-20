@@ -3,7 +3,7 @@ import { Button } from "@kineoir/ui/components/button";
 import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { CheckIcon, PlayIcon } from "lucide-react";
 import { useState } from "react";
 import { CommentSection } from "@/components/comments";
@@ -25,8 +25,24 @@ import {
 } from "@/lib/watch";
 
 export const Route = createFileRoute("/content/$id/")({
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(contentQuery(params.id)),
+  loader: async ({ context, params }) => {
+    const content = await context.queryClient.ensureQueryData(
+      contentQuery(params.id),
+    );
+    // Videos and dramas skip the detail page: jump straight into the player (resuming where left off).
+    if (!isReadable(content.type) && content.items.length) {
+      const lastItemId = getHistory(params.id)?.itemId;
+      const start =
+        content.items.find((item) => item.id === lastItemId) ??
+        content.items[0];
+      throw redirect({
+        to: "/content/$id/$itemId",
+        params: { id: params.id, itemId: start.id },
+        replace: true,
+      });
+    }
+    return content;
+  },
   pendingComponent: DetailSkeleton,
   errorComponent: () => (
     <p className="py-20 text-center text-muted-foreground">
