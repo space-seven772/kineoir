@@ -12,7 +12,7 @@ import { Button } from "@kineoir/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { HistoryIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
-import { Cover } from "@/components/content-card";
+import { Cover, EmptyHint } from "@/components/content-card";
 import { isReadable, sectionByType } from "@/lib/content";
 import {
   clearHistory,
@@ -69,9 +69,7 @@ export function WatchHistory() {
           ))}
         </div>
       ) : (
-        <p className="rounded-2xl border border-dashed py-8 text-center text-sm text-muted-foreground">
-          还没有观看记录
-        </p>
+        <EmptyHint>还没有观看记录</EmptyHint>
       )}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>

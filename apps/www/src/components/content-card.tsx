@@ -2,13 +2,6 @@ import { Avatar, AvatarFallback } from "@kineoir/ui/components/avatar";
 import { Badge } from "@kineoir/ui/components/badge";
 import { BlurFade } from "@kineoir/ui/components/blur-fade";
 import { Button } from "@kineoir/ui/components/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@kineoir/ui/components/empty";
 import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { Spinner } from "@kineoir/ui/components/spinner";
 import { cn } from "@kineoir/ui/lib/utils";
@@ -17,7 +10,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   HeartIcon,
-  InboxIcon,
   StarIcon,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -217,6 +209,15 @@ export function Shelf({ title, to, type, items, isLoading }: ShelfProps) {
   );
 }
 
+// Shared "nothing here yet" placeholder for lists.
+export function EmptyHint({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-2xl border border-dashed py-8 text-center text-sm text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
 const gridColumns = (type?: ContentType) =>
   type === "video"
     ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
@@ -257,17 +258,7 @@ export function ContentGrid({
   }
 
   if (!items?.length) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <InboxIcon />
-          </EmptyMedia>
-          <EmptyTitle>{emptyText}</EmptyTitle>
-          <EmptyDescription>稍后再来看看吧</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <EmptyHint>{emptyText}</EmptyHint>;
   }
 
   return (
