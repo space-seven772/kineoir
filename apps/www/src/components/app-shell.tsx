@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@kineoir/ui/components/avatar";
+import { Avatar, AvatarImage } from "@kineoir/ui/components/avatar";
 import { Button } from "@kineoir/ui/components/button";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -78,7 +78,10 @@ function UserButton() {
   return (
     <Link to="/me" aria-label="我的" title={user.name}>
       <Avatar>
-        <AvatarFallback>{user.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+        <AvatarImage
+          src="/avatar.png"
+          alt={user.name}
+        />
       </Avatar>
     </Link>
   );
