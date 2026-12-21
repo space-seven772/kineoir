@@ -19,6 +19,7 @@ import { ArrowLeftIcon, CrownIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { SearchForm } from "@/components/search-form";
+import { SupportChat } from "@/components/support-chat";
 import { sections } from "@/lib/content";
 import { meQuery } from "@/lib/query";
 
@@ -198,6 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <TabBar pathname={pathname} />
+      <SupportChat />
     </div>
   );
 }

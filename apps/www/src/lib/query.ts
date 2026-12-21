@@ -37,6 +37,12 @@ export const meQuery = queryOptions({
   },
 });
 
+export const clientConfigQuery = queryOptions({
+  queryKey: ["config"],
+  queryFn: () => unwrap(api.config.get()),
+  staleTime: Infinity,
+});
+
 type ContentFilter = { type?: ContentType; q?: string; tag?: string };
 
 const fetchContents = (filter: ContentFilter, page: number, pageSize: number) =>
