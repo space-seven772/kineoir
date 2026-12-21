@@ -23,6 +23,7 @@ export type ItemFormValues = {
   title: string;
   sourceKey: string;
   coverKey?: string | null;
+  previewKey?: string | null;
 };
 
 const sourceHints: Record<ContentType, string> = {
@@ -46,6 +47,7 @@ export function ItemFormDialog({
   nextIndex,
   label,
   withCover,
+  withPreview,
   onSubmit,
 }: {
   type: ContentType;
@@ -57,6 +59,8 @@ export function ItemFormDialog({
   label?: string;
   /** Show the per-episode cover field. */
   withCover?: boolean;
+  /** Show the trial clip field (members-only content). */
+  withPreview?: boolean;
   onSubmit: (values: ItemFormValues) => Promise<void>;
 }) {
   return (
@@ -69,6 +73,7 @@ export function ItemFormDialog({
             nextIndex={nextIndex}
             label={label}
             withCover={withCover}
+            withPreview={withPreview}
             onSubmit={async (values) => {
               await onSubmit(values);
               onOpenChange(false);
@@ -86,6 +91,7 @@ function ItemForm({
   nextIndex,
   label,
   withCover,
+  withPreview,
   onSubmit,
 }: {
   type: ContentType;
@@ -93,11 +99,14 @@ function ItemForm({
   nextIndex: number;
   label?: string;
   withCover?: boolean;
+  /** Show the trial clip field (members-only content). */
+  withPreview?: boolean;
   onSubmit: (values: ItemFormValues) => Promise<void>;
 }) {
   const meta = contentTypeMeta[type];
   const noun = label ?? meta.item;
   const [coverKey, setCoverKey] = useState(initial?.coverKey ?? "");
+  const [previewKey, setPreviewKey] = useState(initial?.previewKey ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [sourceKey, setSourceKey] = useState(initial?.sourceKey ?? "");
   const [pending, setPending] = useState(false);
@@ -113,6 +122,7 @@ function ItemForm({
           `第 ${nextIndex} ${meta.unit}`,
         sourceKey: sourceKey.trim(),
         ...(withCover && { coverKey: coverKey.trim() || null }),
+        ...(withPreview && { previewKey: previewKey.trim() || null }),
       });
     } finally {
       setPending(false);
@@ -172,6 +182,22 @@ function ItemForm({
                 className="aspect-video w-48 rounded-xl object-cover"
               />
             )}
+          </Field>
+        )}
+        {withPreview && meta.sourceKind === "video" && (
+          <Field>
+            <FieldLabel htmlFor="item-preview">试看片段</FieldLabel>
+            <R2KeyInput
+              id="item-preview"
+              mode="file"
+              accept="video"
+              placeholder="previews/episode-01.mp4"
+              value={previewKey}
+              onChange={setPreviewKey}
+            />
+            <FieldDescription>
+              未开通会员的用户可观看此片段，请上传单独剪辑的短视频（不要选正片文件，否则正片会被公开）
+            </FieldDescription>
           </Field>
         )}
       </FieldGroup>

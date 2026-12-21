@@ -101,6 +101,8 @@ import {
   type ContentType,
 } from "@/lib/content";
 import { unwrap } from "@/lib/query";
+import { LevelBadge } from "@/components/membership/level-badge";
+import { levelsQuery } from "@/lib/membership";
 import { ContentFormDialog, type ContentFormValues } from "./content-form-dialog";
 import { TagManagerDialog } from "./tag-manager-dialog";
 
@@ -125,6 +127,7 @@ export function ContentList({
     ...contentListQuery(type, search),
     placeholderData: keepPreviousData,
   });
+  const { data: levels = [] } = useQuery(levelsQuery);
   const [createOpen, setCreateOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [editing, setEditing] = useState<ContentRow>();
@@ -343,9 +346,20 @@ export function ContentList({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={contentStatusMeta[row.status].variant}>
-                      {contentStatusMeta[row.status].label}
-                    </Badge>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge variant={contentStatusMeta[row.status].variant}>
+                        {contentStatusMeta[row.status].label}
+                      </Badge>
+                      {(() => {
+                        const level = levels.find(
+                          (item) => item.id === row.levelId,
+                        );
+                        return (
+                          level &&
+                          level.rank > 0 && <LevelBadge level={level} />
+                        );
+                      })()}
+                    </div>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
                     {formatDate(row.updatedAt)}

@@ -9,6 +9,8 @@ import { useState } from "react";
 import { CommentSection } from "@/components/comments";
 import { ContentActions } from "@/components/content-actions";
 import { Cover } from "@/components/content-card";
+import { EpisodeAccessTag } from "@/components/episode-panel";
+import { VipBadge } from "@/components/membership";
 import {
   isMovie,
   isReadable,
@@ -86,10 +88,23 @@ function Detail() {
             )}
           />
           <div className="flex min-w-0 flex-col gap-3">
-            <Badge variant="secondary" className="self-start">
-              <section.icon data-icon="inline-start" />
-              {movie ? "电影" : section.label}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">
+                <section.icon data-icon="inline-start" />
+                {movie ? "电影" : section.label}
+              </Badge>
+              {content.level && content.level.rank > 0 && (
+                <VipBadge level={content.level} className="py-1 text-xs" />
+              )}
+              {content.level &&
+                content.level.rank > 0 &&
+                !movie &&
+                content.freeItemCount > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    前 {content.freeItemCount} {section.unit}免费
+                  </span>
+                )}
+            </div>
             <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-5xl">
               {content.title}
             </h1>
@@ -168,7 +183,7 @@ function Detail() {
                   key={item.id}
                   variant={item.id === lastItemId ? "secondary" : "outline"}
                   className={cn(
-                    "justify-start",
+                    "relative justify-start overflow-hidden",
                     isFinished(progress[item.id]) && "text-muted-foreground",
                   )}
                   render={
@@ -183,6 +198,10 @@ function Detail() {
                   {isFinished(progress[item.id]) && (
                     <CheckIcon data-icon="inline-end" className="ml-auto" />
                   )}
+                  <EpisodeAccessTag
+                    item={item}
+                    className="absolute top-0 right-0"
+                  />
                 </Button>
               ))}
             </div>
@@ -253,6 +272,10 @@ function EpisodeGrid({
               <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">
                 {index + 1}
               </span>
+              <EpisodeAccessTag
+                item={item}
+                className="absolute top-0 left-0 rounded-br-lg rounded-bl-none px-1.5 py-0.5 text-[10px]"
+              />
               {done && (
                 <span className="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-black/70 text-white">
                   <CheckIcon className="size-3" />

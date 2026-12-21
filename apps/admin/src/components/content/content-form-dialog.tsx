@@ -28,6 +28,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@kineoir/ui/components/toggle-group";
+import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { R2KeyInput } from "@/components/storage/r2-key-input";
 import { TagPicker } from "./tag-picker";
@@ -40,6 +41,7 @@ import {
   type ContentType,
   type VideoFormat,
 } from "@/lib/content";
+import { levelsQuery } from "@/lib/membership";
 
 export type ContentFormValues = {
   title: string;
@@ -50,7 +52,12 @@ export type ContentFormValues = {
   format?: VideoFormat;
   tags: string[];
   status: ContentStatus;
+  /** Required membership level; null = free. */
+  levelId: string | null;
+  freeItemCount: number;
 };
+
+const FREE = "free";
 
 type Initial = Partial<{
   [K in keyof ContentFormValues]: ContentFormValues[K] | null;
@@ -110,7 +117,26 @@ function ContentForm({
   const [format, setFormat] = useState<VideoFormat>(
     initial?.format ?? "series",
   );
+  const [levelId, setLevelId] = useState(initial?.levelId ?? FREE);
+  const [freeItemCount, setFreeItemCount] = useState(
+    String(initial?.freeItemCount ?? 0),
+  );
   const [pending, setPending] = useState(false);
+  const { data: levels = [] } = useQuery(levelsQuery);
+  // The default level (rank 0) is "free"; disabled levels stay selectable if already in use.
+  const levelItems = [
+    { value: FREE, label: "免费（所有人可看）" },
+    ...levels
+      .filter(
+        (level) => level.rank > 0 && (level.enabled || level.id === levelId),
+      )
+      .map((level) => ({
+        value: level.id,
+        label: `${level.name}及以上${level.enabled ? "" : "（已停用）"}`,
+      })),
+  ];
+  const membersOnly = levelId !== FREE;
+  const movie = type === "video" && format === "movie";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,6 +150,9 @@ function ContentForm({
         format: type === "video" ? format : undefined,
         tags,
         status,
+        levelId: membersOnly ? levelId : null,
+        freeItemCount:
+          membersOnly && !movie ? Math.max(0, Number(freeItemCount) || 0) : 0,
       });
     } finally {
       setPending(false);
@@ -230,6 +259,52 @@ function ContentForm({
               </SelectContent>
             </Select>
           </Field>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="content-level">观看权限</FieldLabel>
+            <Select
+              items={levelItems}
+              value={levelId}
+              onValueChange={(value) => value && setLevelId(value)}
+            >
+              <SelectTrigger id="content-level" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {levelItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldDescription>
+              {membersOnly
+                ? "达到该等级的有效会员才能观看，更高等级同样可看"
+                : "所有用户（含游客）都可观看"}
+            </FieldDescription>
+          </Field>
+          {membersOnly && !movie && (
+            <Field>
+              <FieldLabel htmlFor="content-free-items">
+                免费{meta.unit}数
+              </FieldLabel>
+              <Input
+                id="content-free-items"
+                type="number"
+                min={0}
+                step={1}
+                value={freeItemCount}
+                onChange={(event) => setFreeItemCount(event.target.value)}
+              />
+              <FieldDescription>
+                前 N {meta.unit}免费试看，例如 2 表示第 1–2 {meta.unit}免费
+              </FieldDescription>
+            </Field>
+          )}
         </div>
         <Field>
           <FieldLabel htmlFor="content-cover">封面</FieldLabel>

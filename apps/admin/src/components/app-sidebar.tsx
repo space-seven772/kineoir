@@ -10,9 +10,13 @@ import {
 } from "@kineoir/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
 import {
+  CrownIcon,
   DatabaseIcon,
   LayoutDashboardIcon,
   MessageSquareIcon,
+  PackageIcon,
+  TicketIcon,
+  UsersIcon,
 } from "lucide-react";
 import { NavMain, type NavItem } from "@/components/nav-main";
 import { NavUser, type NavUserProps } from "@/components/nav-user";
@@ -31,6 +35,13 @@ const navContent: NavItem[] = Object.values(contentTypeMeta).map((meta) => ({
 
 const navInteractions: NavItem[] = [
   { title: "评论管理", to: "/comments", icon: <MessageSquareIcon /> },
+];
+
+const navMembership: NavItem[] = [
+  { title: "会员等级", to: "/membership/levels", icon: <CrownIcon /> },
+  { title: "会员套餐", to: "/membership/plans", icon: <PackageIcon /> },
+  { title: "会员用户", to: "/membership/users", icon: <UsersIcon /> },
+  { title: "兑换码", to: "/membership/codes", icon: <TicketIcon /> },
 ];
 
 const navResources: NavItem[] = [
@@ -63,6 +74,7 @@ export function AppSidebar({
         <NavMain label="导航" items={navMain} />
         <NavMain label="内容管理" items={navContent} />
         <NavMain label="互动" items={navInteractions} />
+        <NavMain label="会员" items={navMembership} />
         <NavMain label="资源" items={navResources} />
       </SidebarContent>
       <SidebarFooter>

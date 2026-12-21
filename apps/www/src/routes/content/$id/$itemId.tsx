@@ -15,6 +15,7 @@ import { Controls } from "@videojs/react";
 import {
   ArrowLeftIcon,
   ChevronLeftIcon,
+  CrownIcon,
   ChevronRightIcon,
   ListIcon,
   PlayIcon,
@@ -28,6 +29,7 @@ import {
   NUMERIC_TITLE,
   Recommendations,
 } from "@/components/episode-panel";
+import { Paywall } from "@/components/membership";
 import { MediaPlayer } from "@/components/media-player";
 import { isMovie, mediaUrl, sectionByType } from "@/lib/content";
 import {
@@ -132,7 +134,10 @@ function Reader() {
         <h1 className="font-heading text-xl font-semibold">{item.title}</h1>
       </div>
 
-      {item.type === "comic" && (
+      {item.locked && (
+        <Paywall level={item.level} unit={sectionByType(item.type).unit} />
+      )}
+      {item.type === "comic" && !item.locked && (
         <div className="mx-auto flex w-full max-w-3xl flex-col">
           {item.pages.map((key, page) => (
             <img
@@ -145,7 +150,9 @@ function Reader() {
           ))}
         </div>
       )}
-      {item.type === "novel" && <NovelText sourceKey={item.sourceKey} />}
+      {item.type === "novel" && item.sourceKey && (
+        <NovelText sourceKey={item.sourceKey} />
+      )}
 
       <EpisodeNav id={id} type={item.type} prev={prev} next={next} />
       <ContentActions
@@ -192,9 +199,14 @@ function Watch({
     () => getPlayerPrefs().autoNext ?? true,
   );
   const [countdown, setCountdown] = useState<number>();
+  // Locked episodes play their trial clip (if any) once, then show the paywall.
+  const [previewEnded, setPreviewEnded] = useState(false);
+  const src = item.locked ? item.previewKey : item.sourceKey;
   // Decided once per episode: a shared timestamp wins over the saved position.
-  const [resumed] = useState(() => (t ? undefined : resumeTime(item.id)));
-  const startTime = t ?? resumed;
+  const [resumed] = useState(() =>
+    t || item.locked ? undefined : resumeTime(item.id),
+  );
+  const startTime = item.locked ? undefined : (t ?? resumed);
   const section = sectionByType(content.type);
   const isDrama = item.type === "drama";
   const movie = isMovie(content);
@@ -281,28 +293,49 @@ function Watch({
     <div className="grid gap-x-8 gap-y-6 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex min-w-0 flex-col gap-5">
         <div className={cn(isDrama && "-mx-4 bg-black md:mx-0 md:rounded-xl")}>
-          <MediaPlayer
-            src={mediaUrl(item.sourceKey)}
-            poster={poster ? mediaUrl(poster) : undefined}
-            ratio={isDrama ? 9 / 16 : 16 / 9}
-            startTime={startTime}
-            mediaRef={videoRef}
-            onProgress={(time, duration) =>
-              saveProgress(item.id, time, duration)
-            }
-            onEnded={onEnded}
-            className="max-md:[--media-border-radius:0]"
-          >
-            <FullscreenBackButton />
-            {countdown !== undefined && next && (
-              <NextUp
-                title={next.title}
-                seconds={countdown}
-                onPlay={() => goTo(next)}
-                onCancel={() => setCountdown(undefined)}
-              />
-            )}
-          </MediaPlayer>
+          {!src || previewEnded ? (
+            <LockedFrame
+              poster={poster}
+              ratio={isDrama ? 9 / 16 : 16 / 9}
+              level={item.level}
+              unit={section.unit}
+              hasPreview={previewEnded}
+            />
+          ) : (
+            <MediaPlayer
+              src={mediaUrl(src)}
+              poster={poster ? mediaUrl(poster) : undefined}
+              ratio={isDrama ? 9 / 16 : 16 / 9}
+              startTime={startTime}
+              mediaRef={videoRef}
+              onProgress={
+                item.locked
+                  ? undefined
+                  : (time, duration) => saveProgress(item.id, time, duration)
+              }
+              onEnded={item.locked ? () => setPreviewEnded(true) : onEnded}
+              className="max-md:[--media-border-radius:0]"
+            >
+              <FullscreenBackButton />
+              {item.locked && (
+                <Link
+                  to="/vip"
+                  className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white shadow"
+                >
+                  <CrownIcon className="size-3.5" />
+                  试看中 · 开通会员看完整版
+                </Link>
+              )}
+              {countdown !== undefined && next && (
+                <NextUp
+                  title={next.title}
+                  seconds={countdown}
+                  onPlay={() => goTo(next)}
+                  onCancel={() => setCountdown(undefined)}
+                />
+              )}
+            </MediaPlayer>
+          )}
         </div>
 
         <div className="flex flex-col gap-3">
@@ -386,6 +419,47 @@ function Watch({
         {episodes}
         <Recommendations contentId={content.id} type={content.type} />
       </aside>
+    </div>
+  );
+}
+
+/** Player-sized frame over the blurred poster, shown when a locked episode can't (or no longer) play. */
+function LockedFrame({
+  poster,
+  ratio,
+  level,
+  unit,
+  hasPreview,
+}: {
+  poster: string | null;
+  ratio: number;
+  level: ContentItem["level"];
+  unit: string;
+  hasPreview: boolean;
+}) {
+  return (
+    <div
+      className="relative mx-auto overflow-hidden bg-black md:rounded-xl"
+      style={{
+        aspectRatio: ratio,
+        width: `min(100%, calc((100svh - 8rem) * ${ratio}))`,
+        minHeight: "18rem",
+      }}
+    >
+      {poster && (
+        <img
+          src={mediaUrl(poster)}
+          alt=""
+          className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-md"
+        />
+      )}
+      <Paywall
+        overlay
+        level={level}
+        unit={unit}
+        hasPreview={hasPreview}
+        className="absolute inset-0"
+      />
     </div>
   );
 }

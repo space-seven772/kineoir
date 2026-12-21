@@ -438,3 +438,300 @@ describe("interactions", () => {
     denied.delete(userId);
   });
 });
+
+describe("membership", () => {
+  const send = (method: string, path: string, cookie: string, body?: unknown) =>
+    request(path, {
+      method,
+      cookie,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  test("levels and plans: seeded defaults, rank rules and in-use protection", async () => {
+    const admin = await signUp("m-admin@example.com", "admin");
+    const levels = await read(request("/membership/levels"));
+    expect(levels.map((level: { rank: number }) => level.rank)).toEqual([
+      0, 10,
+    ]);
+    expect(levels[1]).toMatchObject({
+      name: "标准会员",
+      plans: [{ name: "月卡" }, { name: "季卡" }, { name: "年卡" }],
+    });
+    expect(levels[1].benefits).toContain("解锁普通 VIP 电影");
+
+    expect(
+      (
+        await send("POST", "/admin/membership/levels", admin, {
+          name: "重复",
+          rank: 10,
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (await send("DELETE", "/admin/membership/levels/level-free", admin))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await send("PATCH", "/admin/membership/levels/level-free", admin, {
+          rank: 5,
+        })
+      ).status,
+    ).toBe(400);
+    // VIP1 has plans, so it can only be disabled.
+    expect(
+      (await send("DELETE", "/admin/membership/levels/level-vip1", admin))
+        .status,
+    ).toBe(409);
+    expect(
+      (
+        await send("POST", "/admin/membership/plans", admin, {
+          levelId: "level-free",
+          name: "x",
+          durationDays: 1,
+          priceCents: 0,
+        })
+      ).status,
+    ).toBe(400);
+
+    const vip2 = await read(
+      send("POST", "/admin/membership/levels", admin, {
+        name: "高级会员",
+        rank: 20,
+      }),
+    );
+    const listed = await read(
+      request("/admin/membership/levels", { cookie: admin }),
+    );
+    expect(
+      listed.find((level: { id: string }) => level.id === "level-vip1"),
+    ).toMatchObject({ planCount: 3, contentCount: 0 });
+    expect(
+      (await send("DELETE", `/admin/membership/levels/${vip2.id}`, admin))
+        .status,
+    ).toBe(200);
+  });
+
+  test("members-only content: free episodes, locks, previews and media access", async () => {
+    const admin = await signUp("g-admin@example.com", "admin");
+    const member = await signUp("g-member@example.com");
+    for (const key of [
+      "vip/1.mp4",
+      "vip/2.mp4",
+      "vip/3.mp4",
+      "vip/4.mp4",
+      "preview/4.mp4",
+    ])
+      await media.put(key, "x");
+    const drama = await read(
+      send("POST", "/admin/contents", admin, {
+        type: "drama",
+        title: "会员剧",
+        status: "published",
+        levelId: "level-vip1",
+        freeItemCount: 2,
+      }),
+    );
+    expect(
+      (
+        await send("PATCH", `/admin/contents/${drama.id}`, admin, {
+          levelId: "nope",
+        })
+      ).status,
+    ).toBe(400);
+    await send("POST", `/admin/contents/${drama.id}/items/import`, admin, {
+      prefix: "vip/",
+    });
+    const { items } = await read(
+      request(`/admin/contents/${drama.id}`, { cookie: admin }),
+    );
+    const [, , third, fourth] = items;
+    await send(
+      "PATCH",
+      `/admin/contents/${drama.id}/items/${fourth.id}`,
+      admin,
+      { previewKey: "preview/4.mp4" },
+    );
+
+    const guestDetail = await read(request(`/contents/${drama.id}`));
+    expect(guestDetail).toMatchObject({
+      level: { id: "level-vip1", rank: 10 },
+      freeItemCount: 2,
+      viewerRank: 0,
+    });
+    expect(
+      guestDetail.items.map((item: { free: boolean; locked: boolean }) => [
+        item.free,
+        item.locked,
+      ]),
+    ).toEqual([
+      [true, false],
+      [true, false],
+      [false, true],
+      [false, true],
+    ]);
+    const lockedItem = await read(
+      request(`/contents/${drama.id}/items/${third.id}`),
+    );
+    expect(lockedItem).toMatchObject({
+      locked: true,
+      sourceKey: null,
+      pages: [],
+    });
+
+    const status = (key: string, cookie?: string) =>
+      request(`/media?key=${encodeURIComponent(key)}`, { cookie });
+    expect((await status("vip/1.mp4")).headers.get("cache-control")).toContain(
+      "public",
+    );
+    expect((await status("vip/3.mp4")).status).toBe(403);
+    expect((await status("vip/3.mp4", member)).status).toBe(403);
+
+    const { id: memberId } = await read(request("/me", { cookie: member }));
+    const granted = await read(
+      send("POST", `/admin/membership/users/${memberId}/grants`, admin, {
+        levelId: "level-vip1",
+        days: 30,
+        note: "补偿",
+      }),
+    );
+    expect(new Date(granted.expiresAt).getTime()).toBeGreaterThan(
+      Date.now() + 29 * 86_400_000,
+    );
+    const memberMedia = await status("vip/3.mp4", member);
+    expect(memberMedia.status).toBe(200);
+    expect(memberMedia.headers.get("cache-control")).toContain("private");
+    expect(
+      await read(
+        request(`/contents/${drama.id}/items/${third.id}`, { cookie: member }),
+      ),
+    ).toMatchObject({
+      locked: false,
+      sourceKey: "vip/3.mp4",
+    });
+
+    // Granting again extends from the current expiry; the history records both grants.
+    const extended = await read(
+      send("POST", `/admin/membership/users/${memberId}/grants`, admin, {
+        levelId: "level-vip1",
+        days: 30,
+      }),
+    );
+    expect(
+      new Date(extended.expiresAt).getTime() -
+        new Date(granted.expiresAt).getTime(),
+    ).toBe(30 * 86_400_000);
+    const detail = await read(
+      request(`/admin/membership/users/${memberId}`, { cookie: admin }),
+    );
+    expect(
+      detail.grants.map((grant: { source: string }) => grant.source),
+    ).toEqual(["admin", "admin"]);
+    expect(detail.grants[1]).toMatchObject({
+      note: "补偿",
+      operator: "g-admin@example.com",
+    });
+
+    // Expired memberships stop counting.
+    d1.sqlite
+      .query("UPDATE user_membership SET expires_at = ? WHERE user_id = ?")
+      .run(Date.now() - 1, memberId);
+    expect((await status("vip/3.mp4", member)).status).toBe(403);
+    expect(
+      await read(request("/membership/me", { cookie: member })),
+    ).toMatchObject({ rank: 0, level: null });
+
+    // A locked episode still exposes its public preview clip.
+    expect(
+      await read(request(`/contents/${drama.id}/items/${fourth.id}`)),
+    ).toMatchObject({ locked: true, previewKey: "preview/4.mp4" });
+    expect((await status("preview/4.mp4")).status).toBe(200);
+    expect((await status("vip/4.mp4")).status).toBe(403);
+  });
+
+  test("redeem codes are single use and extend the membership", async () => {
+    const admin = await signUp("r-admin@example.com", "admin");
+    const alice = await signUp("r-alice@example.com");
+    const bob = await signUp("r-bob@example.com");
+    const { batch, codes } = await read(
+      send("POST", "/admin/membership/codes", admin, {
+        planId: "plan-vip1-month",
+        count: 3,
+        batch: "双十一",
+      }),
+    );
+    expect(batch).toBe("双十一");
+    expect(codes).toHaveLength(3);
+    expect(codes[0]).toMatch(/^[A-Z2-9]{16}$/);
+
+    const typed = codes[0].toLowerCase().replace(/(.{4})(?!$)/g, "$1-");
+    const redeemed = await read(
+      send("POST", "/membership/redeem", alice, { code: typed }),
+    );
+    expect(redeemed).toMatchObject({ level: { id: "level-vip1" }, days: 30 });
+    expect(
+      (await send("POST", "/membership/redeem", bob, { code: codes[0] }))
+        .status,
+    ).toBe(400);
+    expect(
+      await read(request("/membership/me", { cookie: alice })),
+    ).toMatchObject({ rank: 10, level: { name: "标准会员" } });
+
+    const anonymous = await request("/auth/sign-in/anonymous", {
+      method: "POST",
+    });
+    const guest = anonymous.headers
+      .getSetCookie()
+      .map((cookie) => cookie.split(";")[0])
+      .join("; ");
+    expect(
+      (await send("POST", "/membership/redeem", guest, { code: codes[1] }))
+        .status,
+    ).toBe(403);
+
+    d1.sqlite
+      .query("UPDATE redeem_code SET expires_at = ? WHERE code = ?")
+      .run(Date.now() - 1, codes[2]);
+    expect(
+      (await send("POST", "/membership/redeem", bob, { code: codes[2] }))
+        .status,
+    ).toBe(400);
+
+    const used = await read(
+      request("/admin/membership/codes?status=used", { cookie: admin }),
+    );
+    expect(used.items).toEqual([
+      expect.objectContaining({
+        code: codes[0],
+        usedBy: "r-alice@example.com",
+      }),
+    ]);
+    expect(
+      (
+        await read(
+          request("/admin/membership/codes?status=expired", { cookie: admin }),
+        )
+      ).total,
+    ).toBe(1);
+    expect(
+      (await send("DELETE", `/admin/membership/codes/${codes[0]}`, admin))
+        .status,
+    ).toBe(409);
+    expect(
+      (await send("DELETE", `/admin/membership/codes/${codes[1]}`, admin))
+        .status,
+    ).toBe(200);
+    expect(
+      await read(request("/admin/membership/codes/batches", { cookie: admin })),
+    ).toEqual([
+      expect.objectContaining({ batch: "双十一", total: 2, used: 1 }),
+    ]);
+
+    const members = await read(
+      request("/admin/membership/users?members=true", { cookie: admin }),
+    );
+    expect(members.items.map((item: { email: string }) => item.email)).toEqual([
+      "r-alice@example.com",
+    ]);
+  });
+});

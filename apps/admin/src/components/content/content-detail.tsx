@@ -77,6 +77,8 @@ import {
 } from "@/lib/content";
 import { unwrap } from "@/lib/query";
 import { ContentFormDialog, type ContentFormValues } from "./content-form-dialog";
+import { LevelBadge } from "@/components/membership/level-badge";
+import { levelsQuery } from "@/lib/membership";
 import { ItemFormDialog, type ItemFormValues } from "./item-form-dialog";
 
 export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
@@ -84,6 +86,7 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
   const queryClient = useQueryClient();
   const detailQuery = contentDetailQuery(id);
   const { data, isPending, isError, error } = useQuery(detailQuery);
+  const { data: levels = [] } = useQuery(levelsQuery);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -139,6 +142,9 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
   // A movie's single item is "the video", not an episode.
   const itemLabel = movie ? "视频" : meta.item;
   const canAdd = !movie || items.length === 0;
+  const level = levels.find(
+    (item) => item.id === data.levelId && item.rank > 0,
+  );
 
   function move(index: number, offset: -1 | 1) {
     const ids = items.map((item) => item.id);
@@ -168,6 +174,7 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
             <Badge variant={contentStatusMeta[data.status].variant}>
               {contentStatusMeta[data.status].label}
             </Badge>
+            {level && <LevelBadge level={level} />}
           </CardTitle>
           <CardDescription>
             {[data.author, `更新于 ${formatDate(data.updatedAt)}`].filter(Boolean).join(" · ")}
@@ -223,6 +230,11 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
                 共 {items.length} {meta.unit}
                 {type === "comic" ? "，每话对应 R2 中的一个图片文件夹" : ""}
                 {withCover ? "，每集可单独设置封面" : ""}
+                {level
+                  ? data.freeItemCount > 0
+                    ? `；前 ${data.freeItemCount} ${meta.unit}免费，其余需${level.name}`
+                    : `；全部需${level.name}`
+                  : ""}
               </>
             )}
           </CardDescription>
@@ -289,7 +301,18 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
                         )}
                       </TableCell>
                     )}
-                    <TableCell className="max-w-0 truncate font-medium">{item.title}</TableCell>
+                    <TableCell className="max-w-0 font-medium">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate">{item.title}</span>
+                        {level &&
+                          (index < data.freeItemCount ? (
+                            <Badge variant="secondary">免费</Badge>
+                          ) : (
+                            <LevelBadge level={level} />
+                          ))}
+                        {level && item.previewKey && <Badge variant="outline">试看</Badge>}
+                      </div>
+                    </TableCell>
                     <TableCell className="hidden max-w-0 truncate font-mono text-xs text-muted-foreground md:table-cell">
                       {item.sourceKey}
                     </TableCell>
@@ -346,6 +369,7 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
         nextIndex={items.length + 1}
         label={itemLabel}
         withCover={withCover}
+        withPreview={Boolean(level)}
         onSubmit={(values: ItemFormValues) =>
           run(() => unwrap(api.admin.contents({ id }).items.post(values)), `已添加${itemLabel}`)
         }
@@ -358,6 +382,7 @@ export function ContentDetail({ type, id }: { type: ContentType; id: string }) {
         nextIndex={items.length + 1}
         label={itemLabel}
         withCover={withCover}
+        withPreview={Boolean(level)}
         onSubmit={(values) =>
           run(
             () => unwrap(api.admin.contents({ id }).items({ itemId: editingItem!.id }).patch(values)),

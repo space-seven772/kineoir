@@ -10,6 +10,8 @@ import { contents } from "./modules/contents";
 import { comments } from "./modules/comments";
 import { health } from "./modules/health";
 import { interactions } from "./modules/interactions";
+import { membership } from "./modules/membership";
+import { membershipAdmin } from "./modules/membership/admin";
 import { storage } from "./modules/storage";
 import { tags } from "./modules/tags";
 
@@ -33,6 +35,8 @@ export const app = new Elysia({ adapter: CloudflareAdapter, prefix: "/api" })
   .use(catalog)
   .use(comments)
   .use(interactions)
+  .use(membership)
+  .use(membershipAdmin)
   .get("/me", ({ user }) => user, { auth: true });
 
 export type App = typeof app;

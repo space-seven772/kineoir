@@ -18,6 +18,7 @@ import { Route as NovelsRouteImport } from './routes/novels'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as VideosRouteImport } from './routes/videos'
+import { Route as VipRouteImport } from './routes/vip'
 import { Route as ContentIdIndexRouteImport } from './routes/content/$id/index'
 import { Route as ContentIdItemIdRouteImport } from './routes/content/$id/$itemId'
 
@@ -66,6 +67,11 @@ const VideosRoute = VideosRouteImport.update({
   path: '/videos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VipRoute = VipRouteImport.update({
+  id: '/vip',
+  path: '/vip',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContentIdIndexRoute = ContentIdIndexRouteImport.update({
   id: '/content/$id/',
   path: '/content/$id/',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
+  '/vip': typeof VipRoute
   '/content/$id/$itemId': typeof ContentIdItemIdRoute
   '/content/$id/': typeof ContentIdIndexRoute
 }
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
+  '/vip': typeof VipRoute
   '/content/$id/$itemId': typeof ContentIdItemIdRoute
   '/content/$id': typeof ContentIdIndexRoute
 }
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
+  '/vip': typeof VipRoute
   '/content/$id/$itemId': typeof ContentIdItemIdRoute
   '/content/$id/': typeof ContentIdIndexRoute
 }
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/search'
     | '/videos'
+    | '/vip'
     | '/content/$id/$itemId'
     | '/content/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/search'
     | '/videos'
+    | '/vip'
     | '/content/$id/$itemId'
     | '/content/$id'
   id:
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/search'
     | '/videos'
+    | '/vip'
     | '/content/$id/$itemId'
     | '/content/$id/'
   fileRoutesById: FileRoutesById
@@ -169,6 +181,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SearchRoute: typeof SearchRoute
   VideosRoute: typeof VideosRoute
+  VipRoute: typeof VipRoute
   ContentIdItemIdRoute: typeof ContentIdItemIdRoute
   ContentIdIndexRoute: typeof ContentIdIndexRoute
 }
@@ -238,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VideosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vip': {
+      id: '/vip'
+      path: '/vip'
+      fullPath: '/vip'
+      preLoaderRoute: typeof VipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/content/$id/': {
       id: '/content/$id/'
       path: '/content/$id'
@@ -265,6 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SearchRoute: SearchRoute,
   VideosRoute: VideosRoute,
+  VipRoute: VipRoute,
   ContentIdItemIdRoute: ContentIdItemIdRoute,
   ContentIdIndexRoute: ContentIdIndexRoute,
 }

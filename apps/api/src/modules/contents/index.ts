@@ -24,6 +24,7 @@ import {
   contentStatuses,
   contentTag,
   contentTypes,
+  membershipLevel,
   videoFormats,
   type ContentType,
   type VideoFormat,
@@ -37,6 +38,7 @@ import {
   naturalCompare,
   normalizePrefix,
 } from "../../lib/media";
+import { membershipErrors } from "../../lib/membership";
 import { replaceContentTags, withTags } from "../../lib/tags";
 import { optionalEnum, tagName } from "../../lib/validation";
 
@@ -60,6 +62,9 @@ const contentFields = {
   author: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
   coverKey: t.Optional(t.Nullable(t.String())),
   format: optionalEnum(videoFormats),
+  // Membership level required to watch/read; null = free.
+  levelId: t.Optional(t.Nullable(t.String())),
+  freeItemCount: t.Optional(t.Integer({ minimum: 0, maximum: 100_000 })),
   // Tag names; unknown names are created as tags of the content's type.
   tags: t.Optional(t.Array(tagName, { maxItems: 20 })),
   status: optionalEnum(contentStatuses),
@@ -69,6 +74,7 @@ const itemFields = {
   title: t.String({ minLength: 1, maxLength: 200 }),
   sourceKey: t.String({ minLength: 1 }),
   coverKey: t.Optional(t.Nullable(t.String())),
+  previewKey: t.Optional(t.Nullable(t.String())),
 };
 
 const idParams = t.Object({ id: t.String() });
@@ -80,6 +86,15 @@ export const itemCount = sql<number>`(select count(*) from "content_item" where 
 async function findContent(id: string) {
   const [row] = await db.select().from(content).where(eq(content.id, id));
   return row;
+}
+
+async function levelExists(levelId: string | null | undefined) {
+  if (!levelId) return true;
+  const [row] = await db
+    .select({ id: membershipLevel.id })
+    .from(membershipLevel)
+    .where(eq(membershipLevel.id, levelId));
+  return Boolean(row);
 }
 
 async function interactionStats(id: string) {
@@ -167,7 +182,9 @@ export const contents = new Elysia({
   )
   .post(
     "/",
-    async ({ body: { tags = [], format, ...fields } }) => {
+    async ({ body: { tags = [], format, ...fields }, status }) => {
+      if (!(await levelExists(fields.levelId)))
+        return status(400, membershipErrors.levelNotFound);
       const id = crypto.randomUUID();
       const [[row]] = await db.batch([
         db
@@ -203,6 +220,8 @@ export const contents = new Elysia({
     async ({ params: { id }, body: { tags, format, ...fields }, status }) => {
       const existing = await findContent(id);
       if (!existing) return status(404, "Not Found");
+      if (!(await levelExists(fields.levelId)))
+        return status(400, membershipErrors.levelNotFound);
       const nextFormat =
         existing.type === "video" ? (format ?? existing.format) : null;
       if (

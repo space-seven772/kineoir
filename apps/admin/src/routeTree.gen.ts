@@ -18,10 +18,15 @@ import { Route as AppComicsIndexRouteImport } from './routes/_app/comics/index'
 import { Route as AppComicsIdRouteImport } from './routes/_app/comics/$id'
 import { Route as AppDramasIndexRouteImport } from './routes/_app/dramas/index'
 import { Route as AppDramasIdRouteImport } from './routes/_app/dramas/$id'
+import { Route as AppMembershipCodesRouteImport } from './routes/_app/membership/codes'
+import { Route as AppMembershipLevelsRouteImport } from './routes/_app/membership/levels'
+import { Route as AppMembershipPlansRouteImport } from './routes/_app/membership/plans'
 import { Route as AppNovelsIndexRouteImport } from './routes/_app/novels/index'
 import { Route as AppNovelsIdRouteImport } from './routes/_app/novels/$id'
 import { Route as AppVideosIndexRouteImport } from './routes/_app/videos/index'
 import { Route as AppVideosIdRouteImport } from './routes/_app/videos/$id'
+import { Route as AppMembershipUsersIndexRouteImport } from './routes/_app/membership/users/index'
+import { Route as AppMembershipUsersIdRouteImport } from './routes/_app/membership/users/$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -67,6 +72,21 @@ const AppDramasIdRoute = AppDramasIdRouteImport.update({
   path: '/dramas/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMembershipCodesRoute = AppMembershipCodesRouteImport.update({
+  id: '/membership/codes',
+  path: '/membership/codes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembershipLevelsRoute = AppMembershipLevelsRouteImport.update({
+  id: '/membership/levels',
+  path: '/membership/levels',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembershipPlansRoute = AppMembershipPlansRouteImport.update({
+  id: '/membership/plans',
+  path: '/membership/plans',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppNovelsIndexRoute = AppNovelsIndexRouteImport.update({
   id: '/novels/',
   path: '/novels/',
@@ -87,6 +107,16 @@ const AppVideosIdRoute = AppVideosIdRouteImport.update({
   path: '/videos/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMembershipUsersIndexRoute = AppMembershipUsersIndexRouteImport.update({
+  id: '/membership/users/',
+  path: '/membership/users/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembershipUsersIdRoute = AppMembershipUsersIdRouteImport.update({
+  id: '/membership/users/$id',
+  path: '/membership/users/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -95,12 +125,17 @@ export interface FileRoutesByFullPath {
   '/storage': typeof AppStorageRoute
   '/comics/$id': typeof AppComicsIdRoute
   '/dramas/$id': typeof AppDramasIdRoute
+  '/membership/codes': typeof AppMembershipCodesRoute
+  '/membership/levels': typeof AppMembershipLevelsRoute
+  '/membership/plans': typeof AppMembershipPlansRoute
   '/novels/$id': typeof AppNovelsIdRoute
   '/videos/$id': typeof AppVideosIdRoute
   '/comics/': typeof AppComicsIndexRoute
   '/dramas/': typeof AppDramasIndexRoute
   '/novels/': typeof AppNovelsIndexRoute
   '/videos/': typeof AppVideosIndexRoute
+  '/membership/users/$id': typeof AppMembershipUsersIdRoute
+  '/membership/users/': typeof AppMembershipUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -109,12 +144,17 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/comics/$id': typeof AppComicsIdRoute
   '/dramas/$id': typeof AppDramasIdRoute
+  '/membership/codes': typeof AppMembershipCodesRoute
+  '/membership/levels': typeof AppMembershipLevelsRoute
+  '/membership/plans': typeof AppMembershipPlansRoute
   '/novels/$id': typeof AppNovelsIdRoute
   '/videos/$id': typeof AppVideosIdRoute
   '/comics': typeof AppComicsIndexRoute
   '/dramas': typeof AppDramasIndexRoute
   '/novels': typeof AppNovelsIndexRoute
   '/videos': typeof AppVideosIndexRoute
+  '/membership/users/$id': typeof AppMembershipUsersIdRoute
+  '/membership/users': typeof AppMembershipUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,12 +165,17 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/comics/$id': typeof AppComicsIdRoute
   '/_app/dramas/$id': typeof AppDramasIdRoute
+  '/_app/membership/codes': typeof AppMembershipCodesRoute
+  '/_app/membership/levels': typeof AppMembershipLevelsRoute
+  '/_app/membership/plans': typeof AppMembershipPlansRoute
   '/_app/novels/$id': typeof AppNovelsIdRoute
   '/_app/videos/$id': typeof AppVideosIdRoute
   '/_app/comics/': typeof AppComicsIndexRoute
   '/_app/dramas/': typeof AppDramasIndexRoute
   '/_app/novels/': typeof AppNovelsIndexRoute
   '/_app/videos/': typeof AppVideosIndexRoute
+  '/_app/membership/users/$id': typeof AppMembershipUsersIdRoute
+  '/_app/membership/users/': typeof AppMembershipUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,12 +186,17 @@ export interface FileRouteTypes {
     | '/storage'
     | '/comics/$id'
     | '/dramas/$id'
+    | '/membership/codes'
+    | '/membership/levels'
+    | '/membership/plans'
     | '/novels/$id'
     | '/videos/$id'
     | '/comics/'
     | '/dramas/'
     | '/novels/'
     | '/videos/'
+    | '/membership/users/$id'
+    | '/membership/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -155,12 +205,17 @@ export interface FileRouteTypes {
     | '/'
     | '/comics/$id'
     | '/dramas/$id'
+    | '/membership/codes'
+    | '/membership/levels'
+    | '/membership/plans'
     | '/novels/$id'
     | '/videos/$id'
     | '/comics'
     | '/dramas'
     | '/novels'
     | '/videos'
+    | '/membership/users/$id'
+    | '/membership/users'
   id:
     | '__root__'
     | '/_app'
@@ -170,12 +225,17 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/comics/$id'
     | '/_app/dramas/$id'
+    | '/_app/membership/codes'
+    | '/_app/membership/levels'
+    | '/_app/membership/plans'
     | '/_app/novels/$id'
     | '/_app/videos/$id'
     | '/_app/comics/'
     | '/_app/dramas/'
     | '/_app/novels/'
     | '/_app/videos/'
+    | '/_app/membership/users/$id'
+    | '/_app/membership/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -248,6 +308,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDramasIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/membership/codes': {
+      id: '/_app/membership/codes'
+      path: '/membership/codes'
+      fullPath: '/membership/codes'
+      preLoaderRoute: typeof AppMembershipCodesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/membership/levels': {
+      id: '/_app/membership/levels'
+      path: '/membership/levels'
+      fullPath: '/membership/levels'
+      preLoaderRoute: typeof AppMembershipLevelsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/membership/plans': {
+      id: '/_app/membership/plans'
+      path: '/membership/plans'
+      fullPath: '/membership/plans'
+      preLoaderRoute: typeof AppMembershipPlansRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/novels/': {
       id: '/_app/novels/'
       path: '/novels'
@@ -276,6 +357,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppVideosIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/membership/users/': {
+      id: '/_app/membership/users/'
+      path: '/membership/users'
+      fullPath: '/membership/users/'
+      preLoaderRoute: typeof AppMembershipUsersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/membership/users/$id': {
+      id: '/_app/membership/users/$id'
+      path: '/membership/users/$id'
+      fullPath: '/membership/users/$id'
+      preLoaderRoute: typeof AppMembershipUsersIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -285,12 +380,17 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppComicsIdRoute: typeof AppComicsIdRoute
   AppDramasIdRoute: typeof AppDramasIdRoute
+  AppMembershipCodesRoute: typeof AppMembershipCodesRoute
+  AppMembershipLevelsRoute: typeof AppMembershipLevelsRoute
+  AppMembershipPlansRoute: typeof AppMembershipPlansRoute
   AppNovelsIdRoute: typeof AppNovelsIdRoute
   AppVideosIdRoute: typeof AppVideosIdRoute
   AppComicsIndexRoute: typeof AppComicsIndexRoute
   AppDramasIndexRoute: typeof AppDramasIndexRoute
   AppNovelsIndexRoute: typeof AppNovelsIndexRoute
   AppVideosIndexRoute: typeof AppVideosIndexRoute
+  AppMembershipUsersIdRoute: typeof AppMembershipUsersIdRoute
+  AppMembershipUsersIndexRoute: typeof AppMembershipUsersIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -299,12 +399,17 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppComicsIdRoute: AppComicsIdRoute,
   AppDramasIdRoute: AppDramasIdRoute,
+  AppMembershipCodesRoute: AppMembershipCodesRoute,
+  AppMembershipLevelsRoute: AppMembershipLevelsRoute,
+  AppMembershipPlansRoute: AppMembershipPlansRoute,
   AppNovelsIdRoute: AppNovelsIdRoute,
   AppVideosIdRoute: AppVideosIdRoute,
   AppComicsIndexRoute: AppComicsIndexRoute,
   AppDramasIndexRoute: AppDramasIndexRoute,
   AppNovelsIndexRoute: AppNovelsIndexRoute,
   AppVideosIndexRoute: AppVideosIndexRoute,
+  AppMembershipUsersIdRoute: AppMembershipUsersIdRoute,
+  AppMembershipUsersIndexRoute: AppMembershipUsersIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

@@ -15,7 +15,7 @@ import {
   SquaresFourIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, CrownIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { SearchForm } from "@/components/search-form";
@@ -135,7 +135,17 @@ function TopBar({ pathname }: { pathname: string }) {
           defaultValue={q}
           className="ml-auto hidden w-full max-w-xs md:block lg:max-w-sm"
         />
-        <div className="ml-auto hidden md:ml-0 md:block">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto hidden text-amber-500 hover:text-amber-500 md:ml-0 md:inline-flex"
+          render={<Link to="/vip" />}
+          nativeButton={false}
+        >
+          <CrownIcon data-icon="inline-start" />
+          会员
+        </Button>
+        <div className="hidden md:block">
           <UserButton />
         </div>
       </div>

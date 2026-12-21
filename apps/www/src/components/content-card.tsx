@@ -13,6 +13,7 @@ import {
   StarIcon,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { VipBadge } from "@/components/membership";
 import {
   countLabel,
   formatCount,
@@ -30,6 +31,8 @@ export type ContentSummary = {
   format?: "series" | "movie" | null;
   itemCount?: number;
   stats?: { likeCount: number; favoriteCount: number };
+  /** Required membership level; null/absent = free. */
+  level?: { name: string; rank: number; color: string | null } | null;
 };
 
 // Videos are landscape; dramas, comics and novels use portrait covers.
@@ -84,6 +87,9 @@ export function ContentCard({ content }: { content: ContentSummary }) {
       className="group flex flex-col gap-3"
     >
       <Cover {...content}>
+        {content.level && content.level.rank > 0 && (
+          <VipBadge level={content.level} className="absolute top-2 left-2" />
+        )}
         {countLabel(content) && (
           <Badge
             variant="secondary"

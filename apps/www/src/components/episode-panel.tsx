@@ -3,9 +3,16 @@ import { Skeleton } from "@kineoir/ui/components/skeleton";
 import { cn } from "@kineoir/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AudioLinesIcon, CheckIcon, HeartIcon, RepeatIcon } from "lucide-react";
+import {
+  AudioLinesIcon,
+  CheckIcon,
+  HeartIcon,
+  LockIcon,
+  RepeatIcon,
+} from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Cover, type ContentSummary } from "@/components/content-card";
+import { VipBadge } from "@/components/membership";
 import {
   countLabel,
   formatCount,
@@ -16,7 +23,36 @@ import {
 import { latestQuery } from "@/lib/query";
 import { getAllProgress, isFinished } from "@/lib/watch";
 
-type Episode = { id: string; title: string; coverKey?: string | null };
+type Episode = {
+  id: string;
+  title: string;
+  coverKey?: string | null;
+  /** Membership access (see the catalog API); absent = free. */
+  free?: boolean;
+  locked?: boolean;
+};
+
+/** Corner tag for members-only episodes: a lock when the viewer can't watch it, "VIP" otherwise. */
+export function EpisodeAccessTag({
+  item,
+  className,
+}: {
+  item: Pick<Episode, "free" | "locked">;
+  className?: string;
+}) {
+  if (item.free !== false) return null;
+  return (
+    <span
+      className={cn(
+        "pointer-events-none flex items-center gap-0.5 rounded-bl-lg bg-amber-500 px-1 text-[9px] leading-3.5 font-bold text-white",
+        className,
+      )}
+    >
+      {item.locked && <LockIcon className="size-2.5" />}
+      VIP
+    </span>
+  );
+}
 
 const PAGE_SIZE = 50;
 // Titles like "1", "第1集", "EP01" carry no information beyond the number: show a compact grid.
@@ -161,6 +197,10 @@ export function EpisodePanel({
                   style={{ width: `${percent}%` }}
                 />
               )}
+              <EpisodeAccessTag
+                item={item}
+                className="absolute top-0 right-0"
+              />
             </Link>
           ) : (
             <Link
@@ -208,6 +248,10 @@ export function EpisodePanel({
                   {Math.round(percent)}%
                 </span>
               )}
+              <EpisodeAccessTag
+                item={item}
+                className="shrink-0 rounded-md py-0.5"
+              />
             </Link>
           );
         })}
@@ -319,7 +363,11 @@ function RecommendationItem({ item }: { item: ContentSummary }) {
         <Cover
           {...item}
           className={cn("shrink-0", item.type === "video" ? "w-40" : "w-20")}
-        />
+        >
+          {item.level && item.level.rank > 0 && (
+            <VipBadge level={item.level} className="absolute top-1 left-1" />
+          )}
+        </Cover>
         <div className="flex min-w-0 flex-col gap-1 py-0.5">
           <p className="line-clamp-2 text-sm font-medium group-hover:text-primary">
             {item.title}

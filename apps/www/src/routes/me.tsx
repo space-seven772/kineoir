@@ -17,6 +17,8 @@ import {
 } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
+  ChevronRightIcon,
+  CrownIcon,
   LogOutIcon,
   MonitorIcon,
   MoonIcon,
@@ -29,6 +31,7 @@ import { useTheme } from "@/components/theme-provider";
 import { WatchHistory } from "@/components/watch-history";
 import { authClient } from "@/lib/auth";
 import { sections, type ContentType } from "@/lib/content";
+import { daysLeft, formatDay, myMembershipQuery } from "@/lib/membership";
 import { favoritesQuery, meQuery } from "@/lib/query";
 
 export const Route = createFileRoute("/me")({
@@ -115,6 +118,8 @@ function Me() {
         )}
       </header>
 
+      <MembershipCard guest={!!guest} />
+
       <WatchHistory />
 
       <section className="flex flex-col gap-4">
@@ -196,5 +201,32 @@ function Me() {
         </Button>
       )}
     </div>
+  );
+}
+
+function MembershipCard({ guest }: { guest: boolean }) {
+  const { data } = useQuery({ ...myMembershipQuery, enabled: !guest });
+  const level = data?.level;
+  return (
+    <Link
+      to="/vip"
+      className="group flex items-center gap-4 rounded-2xl bg-linear-to-r from-amber-500/20 via-amber-500/10 to-transparent p-4 ring-1 ring-amber-500/20 transition-colors hover:from-amber-500/25"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+        <CrownIcon className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="font-medium">{level ? level.name : "普通会员"}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {level
+            ? `${formatDay(level.expiresAt)} 到期 · 剩余 ${daysLeft(level.expiresAt)} 天`
+            : "开通会员，解锁 VIP 影片与会员剧集"}
+        </p>
+      </div>
+      <span className="flex shrink-0 items-center text-sm font-medium text-amber-600 dark:text-amber-400">
+        {level ? "续费 / 兑换" : "开通会员"}
+        <ChevronRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </Link>
   );
 }

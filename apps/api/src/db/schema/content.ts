@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { timestamps } from "./auth";
+import { membershipLevel } from "./membership";
 
 export const contentTypes = ["video", "comic", "novel", "drama"] as const;
 export type ContentType = (typeof contentTypes)[number];
@@ -29,6 +30,10 @@ export const content = sqliteTable(
     author: text("author"),
     coverKey: text("cover_key"),
     format: text("format", { enum: videoFormats }),
+    // Minimum membership level to watch/read; null = free for everyone.
+    levelId: text("level_id").references(() => membershipLevel.id),
+    // The first N episodes/chapters (by order) stay free when a level is required.
+    freeItemCount: integer("free_item_count").notNull().default(0),
     status: text("status", { enum: contentStatuses })
       .notNull()
       .default("draft"),
@@ -54,9 +59,13 @@ export const contentItem = sqliteTable(
     sourceKey: text("source_key").notNull(),
     // Episode still/thumbnail (video/drama); falls back to the content cover when empty.
     coverKey: text("cover_key"),
+    // Public trial clip shown in place of a locked episode.
+    previewKey: text("preview_key"),
     ...timestamps,
   },
-  (table) => [index("content_item_content_sort_idx").on(table.contentId, table.sort)],
+  (table) => [
+    index("content_item_content_sort_idx").on(table.contentId, table.sort),
+  ],
 );
 
 // Tags are managed per content type; names are unique within a type.
