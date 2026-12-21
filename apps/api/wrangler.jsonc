@@ -9,7 +9,6 @@
   "vars": {
     "BETTER_AUTH_URL": "https://kineoir-www.qiqiwatermelon.workers.dev",
     "CORS_ORIGINS": "https://kineoir-www.qiqiwatermelon.workers.dev,https://kineoir-admin.qiqiwatermelon.workers.dev",
-    "SUPPORT_CHAT_URL": "https://c0c074342d1d5ae6d32d0aab8156e41f.chat.kezhou.org",
   },
   "d1_databases": [
     {

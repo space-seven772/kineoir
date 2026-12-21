@@ -64,6 +64,13 @@
       "when": 1797844679201,
       "tag": "0008_membership",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797846963307,
+      "tag": "0009_settings",
+      "breakpoints": true
     }
   ]
 }

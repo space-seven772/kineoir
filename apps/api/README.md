@@ -89,6 +89,15 @@ Read-only routes used by `apps/www`; no session required and only `published` co
 | `GET /api/contents/:id/items/:itemId`   | One item with its `sourceKey`; comics also get `pages` (natural-sorted image keys)           |
 | `GET /api/media?key=`                   | Stream (with `Range` support) a published cover, item file or comic page                     |
 
+## Client config
+
+Admin-editable public settings for `apps/www`, stored as key/value rows in `app_setting` (unset keys read as `null`; keys are defined in `src/lib/settings.ts`).
+
+| Route                       | Description                                                                |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `GET /api/config`           | Public: `{ supportChatUrl }` (customer-service iframe; `null` hides the button) |
+| `GET/PUT /api/admin/config` | Admin: read / replace the config                                           |
+
 ## Interactions
 
 Every content type supports likes (点赞), favorites (收藏), shares (转发) and comments (评论). Writes are only accepted on `published` content; removing a like/favorite still works after unpublishing.

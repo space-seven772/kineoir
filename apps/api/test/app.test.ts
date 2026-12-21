@@ -65,6 +65,22 @@ test("admin routes require an admin session", async () => {
   expect((await request("/admin/storage", { cookie })).status).toBe(403);
 });
 
+test("client config is public and editable by admins", async () => {
+  const seeded = await read(request("/config"));
+  expect(seeded.supportChatUrl).toStartWith("https://");
+
+  const put = (body: unknown, cookie?: string) =>
+    request("/admin/config", { method: "PUT", body: JSON.stringify(body), cookie });
+  expect((await put({ supportChatUrl: null }, await signUp("config-user@example.com"))).status).toBe(403);
+
+  const cookie = await signUp("config-admin@example.com", "admin");
+  expect((await put({ supportChatUrl: "javascript:alert(1)" }, cookie)).status).toBe(422);
+  expect(await read(put({ supportChatUrl: "https://chat.example.com" }, cookie))).toEqual({ supportChatUrl: "https://chat.example.com" });
+  expect(await read(request("/config"))).toEqual({ supportChatUrl: "https://chat.example.com" });
+  await put({ supportChatUrl: null }, cookie);
+  expect(await read(request("/admin/config", { cookie }))).toEqual({ supportChatUrl: null });
+});
+
 test("content CRUD and importing episodes/chapters from R2", async () => {
   const cookie = await signUp("admin@example.com", "admin");
   for (const key of ["dramas/a/第10集.mp4", "dramas/a/第2集.mp4", "dramas/a/cover.jpg", "dramas/a/第1集.mp4"])

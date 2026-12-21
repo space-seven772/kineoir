@@ -6,7 +6,7 @@ import { CloudflareAdapter } from "elysia/adapter/cloudflare-worker";
 import { parseOrigins } from "./auth";
 import { auth, authHandler } from "./auth/mount";
 import { catalog } from "./modules/catalog";
-import { config } from "./modules/config";
+import { config, configAdmin } from "./modules/config";
 import { contents } from "./modules/contents";
 import { comments } from "./modules/comments";
 import { health } from "./modules/health";
@@ -31,6 +31,7 @@ export const app = new Elysia({ adapter: CloudflareAdapter, prefix: "/api" })
   .use(auth)
   .use(health)
   .use(config)
+  .use(configAdmin)
   .use(storage)
   .use(contents)
   .use(tags)

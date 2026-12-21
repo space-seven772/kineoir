@@ -15,6 +15,7 @@ import {
   LayoutDashboardIcon,
   MessageSquareIcon,
   PackageIcon,
+  SettingsIcon,
   TicketIcon,
   UsersIcon,
 } from "lucide-react";
@@ -48,6 +49,10 @@ const navResources: NavItem[] = [
   { title: "资源存储", to: "/storage", icon: <DatabaseIcon /> },
 ];
 
+const navSystem: NavItem[] = [
+  { title: "客户端配置", to: "/settings", icon: <SettingsIcon /> },
+];
+
 export function AppSidebar({
   user,
   ...props
@@ -76,6 +81,7 @@ export function AppSidebar({
         <NavMain label="互动" items={navInteractions} />
         <NavMain label="会员" items={navMembership} />
         <NavMain label="资源" items={navResources} />
+        <NavMain label="系统" items={navSystem} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />
