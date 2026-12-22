@@ -36,7 +36,7 @@ export function Hero({ items }: { items: HeroItem[] }) {
 
   return (
     <section
-      className="dark relative isolate -mx-4 -mt-4 h-[480px] overflow-hidden bg-background text-foreground md:mx-0 md:mt-0 md:aspect-[12/5] md:h-auto md:min-h-[420px] md:rounded-3xl"
+      className="dark relative isolate mx-[calc(50%-50cqw)] -mt-4 h-[480px] overflow-hidden bg-background text-foreground md:-mt-6 md:h-[clamp(420px,40vw,680px)]"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
     >
@@ -73,8 +73,9 @@ export function Hero({ items }: { items: HeroItem[] }) {
           <div className="absolute inset-0 bg-linear-to-t from-background via-background/40 to-transparent md:bg-linear-to-r md:via-background/60" />
         </motion.div>
       </AnimatePresence>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/4 bg-linear-to-t from-(--page-bg) from-5% via-(--page-bg)/50 to-transparent md:h-2/5" />
 
-      <div className="flex h-full flex-col justify-end gap-4 p-6 pb-14 md:max-w-xl md:justify-center md:p-12">
+      <div className="mx-auto flex h-full max-w-[100rem] flex-col justify-end gap-4 p-6 pb-24 md:justify-center md:px-8 md:pt-12 md:pb-28 md:*:max-w-xl lg:px-12">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={item.id}
@@ -134,13 +135,13 @@ export function Hero({ items }: { items: HeroItem[] }) {
                 aria-current={position === index}
                 onClick={() => setIndex(position)}
                 className={cn(
-                  "h-1.5 w-1.5 rounded-full bg-foreground/30 transition-all duration-300 hover:bg-foreground/60",
-                  position === index && "w-6 bg-foreground",
+                  "h-1.5 w-1.5 rounded-full bg-(--page-fg)/30 transition-all duration-300 hover:bg-(--page-fg)/60",
+                  position === index && "w-6 bg-(--page-fg)",
                 )}
               />
             ))}
           </div>
-          <div className="absolute right-5 bottom-4 hidden gap-1 md:flex">
+          <div className="absolute right-5 bottom-4 hidden gap-1 text-(--page-fg) md:flex">
             <Button
               variant="ghost"
               size="icon"

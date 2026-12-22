@@ -204,9 +204,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <TopBar pathname={pathname} />
-      <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 pt-4 pb-24 md:px-8 md:pt-6 md:pb-12 lg:px-12">
-        {children}
-      </main>
+      {/* Full-width query container so pages can bleed to the viewport with cqw (unlike vw, excludes the scrollbar).
+          --page-bg/--page-fg keep the page palette available inside forced-dark areas like the hero. */}
+      <div className="@container flex-1 [--page-bg:var(--background)] [--page-fg:var(--foreground)]">
+        <main className="mx-auto w-full max-w-[100rem] px-4 pt-4 pb-24 md:px-8 md:pt-6 md:pb-12 lg:px-12">
+          {children}
+        </main>
+      </div>
       <TabBar pathname={pathname} />
       <SupportChat />
     </div>
