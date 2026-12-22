@@ -180,7 +180,7 @@ function TabBar({ pathname }: { pathname: string }) {
           )}
           <item.icon
             weight={active === item.to ? "fill" : "regular"}
-            className="size-6"
+            className="size-5"
           />
           {item.label}
         </Link>
