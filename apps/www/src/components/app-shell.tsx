@@ -177,7 +177,7 @@ function TabBar({ pathname }: { pathname: string }) {
           to={item.to}
           replace
           className={cn(
-            "relative flex flex-col items-center gap-0.5 py-3 text-[11px] text-muted-foreground transition-colors",
+            "relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] text-muted-foreground transition-colors",
             active === item.to && "text-foreground",
           )}
         >
