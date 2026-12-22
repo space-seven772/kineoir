@@ -53,6 +53,8 @@ const tabItems = [
 const isMatch = (pathname: string, to: string) =>
   to === "/" ? pathname === "/" : pathname.startsWith(to);
 
+const rootPaths = new Set<string>(tabItems.flatMap((item) => item.match));
+
 function usePathname() {
   return useRouterState({ select: (s) => s.location.pathname });
 }
@@ -93,17 +95,22 @@ function TopBar({ pathname }: { pathname: string }) {
   const { q } = useSearch({ strict: false });
   const router = useRouter();
   const canGoBack = useCanGoBack();
+  const isRoot = rootPaths.has(pathname.replace(/\/+$/, "") || "/");
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-lg">
       <div className="mx-auto flex h-14 max-w-[100rem] items-center gap-3 px-4 md:h-16 md:gap-6 md:px-8 lg:px-12">
-        {canGoBack && (
+        {!isRoot && (
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="返回"
             className="-ml-1 md:hidden"
-            onClick={() => router.history.back()}
+            onClick={() =>
+              canGoBack
+                ? router.history.back()
+                : router.navigate({ to: "/", replace: true })
+            }
           >
             <ArrowLeftIcon />
           </Button>
@@ -120,6 +127,7 @@ function TopBar({ pathname }: { pathname: string }) {
             <Link
               key={item.to}
               to={item.to}
+              replace
               className={cn(
                 "relative rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
                 active === item.to && "text-foreground",
@@ -167,6 +175,7 @@ function TabBar({ pathname }: { pathname: string }) {
         <Link
           key={item.to}
           to={item.to}
+          replace
           className={cn(
             "relative flex flex-col items-center gap-0.5 py-3 text-[11px] text-muted-foreground transition-colors",
             active === item.to && "text-foreground",

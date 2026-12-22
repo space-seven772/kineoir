@@ -152,6 +152,7 @@ export function AuthForm({
                   <Link
                     to={mode === "login" ? "/register" : "/login"}
                     search={{ redirect }}
+                    replace
                   >
                     {text.switchLink}
                   </Link>

@@ -220,6 +220,7 @@ function Watch({
     navigate({
       to: "/content/$id/$itemId",
       params: { id: content.id, itemId: episode.id },
+      replace: true,
     });
 
   useEffect(() => {
@@ -594,7 +595,11 @@ function EpisodeNav({
         disabled={!prev}
         render={
           prev ? (
-            <Link to="/content/$id/$itemId" params={{ id, itemId: prev.id }} />
+            <Link
+              to="/content/$id/$itemId"
+              params={{ id, itemId: prev.id }}
+              replace
+            />
           ) : undefined
         }
         nativeButton={!prev}
@@ -615,7 +620,11 @@ function EpisodeNav({
         disabled={!next}
         render={
           next ? (
-            <Link to="/content/$id/$itemId" params={{ id, itemId: next.id }} />
+            <Link
+              to="/content/$id/$itemId"
+              params={{ id, itemId: next.id }}
+              replace
+            />
           ) : undefined
         }
         nativeButton={!next}

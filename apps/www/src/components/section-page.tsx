@@ -32,7 +32,7 @@ export function SectionPage({
                 variant={selected ? "default" : "secondary"}
                 className="shrink-0 rounded-full"
                 aria-current={selected ? "page" : undefined}
-                render={<Link to={`/${item.path}`} />}
+                render={<Link to={`/${item.path}`} replace />}
                 nativeButton={false}
               >
                 <item.icon data-icon="inline-start" />

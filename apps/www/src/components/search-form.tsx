@@ -3,7 +3,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@kineoir/ui/components/input-group";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import type { FormEvent } from "react";
 
@@ -17,6 +17,9 @@ export function SearchForm({
   className?: string;
 }) {
   const navigate = useNavigate();
+  const onSearchPage = useRouterState({
+    select: (state) => state.location.pathname === "/search",
+  });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,6 +27,7 @@ export function SearchForm({
     void navigate({
       to: "/search",
       search: { q: typeof q === "string" && q.trim() ? q.trim() : undefined },
+      replace: onSearchPage,
     });
   }
 

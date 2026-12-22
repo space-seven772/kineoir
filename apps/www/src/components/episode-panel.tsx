@@ -177,6 +177,7 @@ export function EpisodePanel({
               key={item.id}
               to="/content/$id/$itemId"
               params={{ id: contentId, itemId: item.id }}
+              replace
               aria-current={current ? "page" : undefined}
               title={item.title}
               className={cn(
@@ -207,6 +208,7 @@ export function EpisodePanel({
               key={item.id}
               to="/content/$id/$itemId"
               params={{ id: contentId, itemId: item.id }}
+              replace
               aria-current={current ? "page" : undefined}
               className={cn(
                 "group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-muted",
